@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-This chapter translates the [Chapter 02 Architecture](02_architecture.md) into pre-RTL **edge-pin structural sub-datapaths** and **circular FSM control diagrams** following Camargo's ASM methodology.
+This chapter translates the [Chapter 02 Architecture](02_architecture.md) into pre-RTL **edge-pin structural sub-datapaths** and **circular FSM control diagrams** following the course ASM methodology.
 
 > **Current baseline status:** Complete Gate G3 specification across all four operational groups (**`READ 0x03`**, **`FAST_READ 0x0B`**, **`ERASE 0x20 / 0xD8 / 0xC7`**, and **`WRITE 0x02`**) ([operation_flow.md](01_specification/operation_flow.md), [soc_bus_interface.md](01_specification/soc_bus_interface.md)), reusing a single shared `spi_master`.
 
@@ -12,7 +12,7 @@ This chapter translates the [Chapter 02 Architecture](02_architecture.md) into p
 
 ![Shared SPI Master sub-datapath](../diagrams/design/datapath_spi_master.svg)
 
-*Figure 1 — Reusable Mode 0 physical engine (`spi_master`): clock divider (`CLK_DIV = 8'd0`), `SCLK_GEN`, 32-bit `TX_SR`, `MUX_MOSI` (`MOSI=0` during dummy/RX), and 32-bit `RX_SR`.*
+_Figure 1 — Reusable Mode 0 physical engine (`spi_master`): programmable clock divider (`clk_div_cfg[7:0]`, reset `8'd0`), `SCLK_GEN`, 32-bit `TX_SR`, `MUX_MOSI` (`MOSI=0` during dummy/RX), and 32-bit `RX_SR`._
 
 ---
 
@@ -20,45 +20,46 @@ This chapter translates the [Chapter 02 Architecture](02_architecture.md) into p
 
 ![READ and FAST_READ controller sub-datapath](../diagrams/design/datapath_read_ctrl.svg)
 
-*Figure 2 — `spi_flash_ctrl` datapath resources for `READ (0x03)` and `FAST_READ (0x0B)` (`HOLD_CYC = 3'd3` = 60 ns at 50 MHz).*
+_Figure 2 — `spi_flash_ctrl` datapath resources for `READ (0x03)` and `FAST_READ (0x0B)` (`HOLD_CYC = 3'd3` = 60 ns at 50 MHz)._
 
 ### 2.1 Datapath Components
 
-| Block | Module | Width | Reset | Operation / Equation / Gating |
-|---|---|---:|---|---|
-| `CLK_DIV` | `spi_master` | 8b (Cnt ↑) | `8'd0` | Increments when `SCLK_EN`; clears on `INIT \| NEXT_WORD \| div_tc`; `div_tc = (clk_div == CLK_DIV)` |
-| `SCLK_GEN` | `spi_master` | 1b (Reg) | `1'b0` | Clears to `0` if `~SCLK_EN`; toggles on `SCLK_EN & div_tc`; `sclk_rise = SCLK_EN & ~sclk & div_tc`, `sclk_fall = SCLK_EN & sclk & div_tc` |
-| `TX_SR` | `spi_master` | 32b (Reg) | `32'd0` | `INIT`: `{(FAST_MODE ? 8'h0B : 8'h03), START}`; `SH_TX`: `{tx_sr[30:0], 1'b0}` (MSB-first) |
-| `MUX_MOSI` | `spi_master` | 1b (Mux) | — | `MOSI_EN ? tx_sr[31] : 1'b0` (`MOSI = 0` in idle, dummy, and RX) |
-| `RX_SR` | `spi_master` | 32b (Reg) | `32'd0` | `INIT \| NEXT_WORD`: `32'd0`; `CAP_RX`: `{rx_sr[30:0], MISO}` (never asserted in `S_DUMMY`) |
-| `START`, `END` | `spi_flash_ctrl` | 2×24b (Reg) | `24'd0` | Loads `d_in[23:0]` when `CSC & wr & ~BUSY` at `addr[15:0] == 16'h0009` / `16'h0008` |
-| `FAST_MODE` | `spi_flash_ctrl` | 1b (Reg) | `1'b0` | `LD_MODE`: latches `1'b1` for `0x0006` (`FAST_READ`), `1'b0` for `0x0007` (`READ`) |
-| `CMP_ADDR`, `LEN_CALC` | `spi_flash_ctrl` | 1b / 28b (Op) | — | `addr_ok = (END >= START)`; `len_bits = ({1'b0, END} - {1'b0, START} + 25'd1) << 3` |
-| `TOTAL_BITS` | `spi_flash_ctrl` | 28b (Reg) | `28'd0` | Loads `len_bits` on `INIT` |
-| `RD_EDGE` | `spi_flash_ctrl` | 1b (Reg+Op) | `1'b0` | `rd_prev <= CSC & rd`; `rd_strobe = (CSC & rd) & ~rd_prev` |
-| `CNT_TX` | `spi_flash_ctrl` | 6b (Cnt ↑) | `6'd0` | Clears on `INIT \| CLR_TX`; increments on `SH_TX`; `tx_done = (cnt_tx == 6'd31)`, `dum_done = (cnt_tx == 6'd7)` |
-| `CNT_WORD`, `CNT_RX`, `CNT_HOLD` | `spi_flash_ctrl` | 6b / 28b / 3b (Cnt ↑) | `0` | Terminal counts: `word_full=(==32)`, `rx_done=(==TOTAL_BITS)`, `hold_tc=(==HOLD_CYC)` |
-| `VALID_B` | `spi_flash_ctrl` | 3b (Reg) | `3'd0` | `LD_LAST`: `word_cnt[5:3]` (`1..4` valid bytes) |
-| `CS_REG`, `ERR_REG` | `spi_flash_ctrl` | 1b / 1b (Reg) | `1'b1` / `1'b0` | `cs_reg <= CS_N`; `ERR_REG`: `1` on `SET_ERR`, `0` on `INIT` |
-| `MUX_DOUT` | `spi_flash_ctrl` | 32b (Mux) | — | `sel = {CSC & rd, addr[15:0]}` (default `32'd0`): `0x0010`: `WORD_RDY \| DATA_REQ`, `0x0011`: `WORD_RDY ? rx_sr : 0`, `0x0012`: `LAST`, `0x0013`: `LAST ? VALID_B : 0`, `0x0014`: `LAST ? rx_sr : 0`, `0x0015`: `BUSY`, `0x0017`: `ERR_REG` |
+| Block                            | Module           |                 Width | Reset           | Operation / Equation / Gating                                                                                                                                                                                                               |
+| -------------------------------- | ---------------- | --------------------: | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLK_DIV`                        | `spi_master`     |            8b (Cnt ↑) | `8'd0`          | Increments when `SCLK_EN`; clears on `INIT \| NEXT_WORD \| div_tc`; `div_tc = (clk_div == clk_div_cfg)`                                                                                                                                     |
+| `CLK_DIV_CFG`                    | `spi_flash_ctrl` |              8b (Reg) | `8'd0`          | Loads `d_in[7:0]` when `CSC & wr & ~BUSY` at `addr[15:0] == 16'h0004` (`f_SCLK = f_sys / (2*(clk_div_cfg+1))`)                                                                                                                              |
+| `SCLK_GEN`                       | `spi_master`     |              1b (Reg) | `1'b0`          | Clears to `0` if `~SCLK_EN`; toggles on `SCLK_EN & div_tc`; `sclk_rise = SCLK_EN & ~sclk & div_tc`, `sclk_fall = SCLK_EN & sclk & div_tc`                                                                                                   |
+| `TX_SR`                          | `spi_master`     |             32b (Reg) | `32'd0`         | `INIT`: `{(FAST_MODE ? 8'h0B : 8'h03), START}`; `SH_TX`: `{tx_sr[30:0], 1'b0}` (MSB-first)                                                                                                                                                  |
+| `MUX_MOSI`                       | `spi_master`     |              1b (Mux) | —               | `MOSI_EN ? tx_sr[31] : 1'b0` (`MOSI = 0` in idle, dummy, and RX)                                                                                                                                                                            |
+| `RX_SR`                          | `spi_master`     |             32b (Reg) | `32'd0`         | `INIT \| NEXT_WORD`: `32'd0`; `CAP_RX`: `{rx_sr[30:0], MISO}` (never asserted in `S_DUMMY`)                                                                                                                                                 |
+| `START`, `END`                   | `spi_flash_ctrl` |           2×24b (Reg) | `24'd0`         | Loads `d_in[23:0]` when `CSC & wr & ~BUSY` at `addr[15:0] == 16'h0009` / `16'h0008`                                                                                                                                                         |
+| `FAST_MODE`                      | `spi_flash_ctrl` |              1b (Reg) | `1'b0`          | `LD_MODE`: latches `1'b1` for `0x0006` (`FAST_READ`), `1'b0` for `0x0007` (`READ`)                                                                                                                                                          |
+| `CMP_ADDR`, `LEN_CALC`           | `spi_flash_ctrl` |         1b / 28b (Op) | —               | `addr_ok = (END >= START)`; `len_bits = ({1'b0, END} - {1'b0, START} + 25'd1) << 3`                                                                                                                                                         |
+| `TOTAL_BITS`                     | `spi_flash_ctrl` |             28b (Reg) | `28'd0`         | Loads `len_bits` on `INIT`                                                                                                                                                                                                                  |
+| `RD_EDGE`                        | `spi_flash_ctrl` |           1b (Reg+Op) | `1'b0`          | `rd_prev <= CSC & rd`; `rd_strobe = (CSC & rd) & ~rd_prev`                                                                                                                                                                                  |
+| `CNT_TX`                         | `spi_flash_ctrl` |            6b (Cnt ↑) | `6'd0`          | Clears on `INIT \| CLR_TX`; increments on `SH_TX`; `tx_done = (cnt_tx == 6'd31)`, `dum_done = (cnt_tx == 6'd7)`                                                                                                                             |
+| `CNT_WORD`, `CNT_RX`, `CNT_HOLD` | `spi_flash_ctrl` | 6b / 28b / 3b (Cnt ↑) | `0`             | Terminal counts: `word_full=(==32)`, `rx_done=(==TOTAL_BITS)`, `hold_tc=(==HOLD_CYC)`                                                                                                                                                       |
+| `VALID_B`                        | `spi_flash_ctrl` |              3b (Reg) | `3'd0`          | `LD_LAST`: `word_cnt[5:3]` (`1..4` valid bytes)                                                                                                                                                                                             |
+| `CS_REG`, `ERR_REG`              | `spi_flash_ctrl` |         1b / 1b (Reg) | `1'b1` / `1'b0` | `cs_reg <= CS_N`; `ERR_REG`: `1` on `SET_ERR`, `0` on `INIT`                                                                                                                                                                                |
+| `MUX_DOUT`                       | `spi_flash_ctrl` |             32b (Mux) | —               | `sel = {CSC & rd, addr[15:0]}` (default `32'd0`): `0x0010`: `WORD_RDY \| DATA_REQ`, `0x0011`: `WORD_RDY ? rx_sr : 0`, `0x0012`: `LAST`, `0x0013`: `LAST ? VALID_B : 0`, `0x0014`: `LAST ? rx_sr : 0`, `0x0015`: `BUSY`, `0x0017`: `ERR_REG` |
 
 ### 2.2 Grouped Control & Status Interface + Register Transfers
 
-| Signal | Dir | Type | Atomic Action (`posedge clk`) / Boolean Condition |
-|---|---|---|---|
-| `BUSY`, `WORD_RDY`, `LAST` | Ctrl→DP | Moore | Combinational: `(state != S_IDLE)`, `(state == S_WORD_RDY)`, `(state == S_LAST_RDY)` |
-| `CS_N`, `SCLK_EN`, `MOSI_EN` | Ctrl→DP | Moore | Drives `CS_REG`, `SCLK_GEN`/`CLK_DIV` enable, and `MUX_MOSI` select |
-| `LD_MODE` | Ctrl→DP | Mealy | `fast_mode <= (addr[15:0] == 16'h0006)` |
-| `SET_ERR` | Ctrl→DP | Mealy | `err_reg <= 1'b1` |
-| `INIT` | Ctrl→DP | Mealy | `err_reg <= 0`; `total_bits <= len_bits`; `tx_sr <= {(fast_mode ? 8'h0B : 8'h03), START}`; clear `clk_div`, `cnt_tx`, `rx_cnt`, `word_cnt`, `rx_sr` |
-| `SH_TX` | Ctrl→DP | Mealy | `tx_sr <= {tx_sr[30:0], 1'b0}`; `cnt_tx <= cnt_tx + 1` |
-| `CLR_TX` | Ctrl→DP | Mealy | `cnt_tx <= 6'd0` (prepares 8-cycle dummy count `0..7` at `S_TX_CMD` exit) |
-| `CAP_RX` | Ctrl→DP | Mealy | `rx_sr <= {rx_sr[30:0], MISO}`; `word_cnt <= word_cnt + 1`; `rx_cnt <= rx_cnt + 1` |
-| `NEXT_WORD` | Ctrl→DP | Mealy | `word_cnt <= 0`; `rx_sr <= 0`; `clk_div <= 0` |
-| `LD_LAST` | Ctrl→DP | Mealy | `valid_bytes <= word_cnt[5:3]`; `hold_cnt <= 0` |
-| `INC_HOLD` | Ctrl→DP | Mealy | `hold_cnt <= hold_cnt + 1` |
-| `wr_cmd`, `rd_data`, `rd_last` | DP→Ctrl | Status | `CSC & wr & (addr[15:0]==16'h0006 \|\| addr[15:0]==16'h0007)`, `rd_strobe & (addr[15:0]==16'h0011)`, `rd_strobe & (addr[15:0]==16'h0014)` |
-| `fast_mode`, `addr_ok`, `sclk_rise/fall`, `tx_done`, `dum_done`, `word_full`, `rx_done`, `hold_tc` | DP→Ctrl | Status | Mode flag and comparator flags from Table 2.1 |
+| Signal                                                                                             | Dir     | Type   | Atomic Action (`posedge clk`) / Boolean Condition                                                                                                   |
+| -------------------------------------------------------------------------------------------------- | ------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BUSY`, `WORD_RDY`, `LAST`                                                                         | Ctrl→DP | Moore  | Combinational: `(state != S_IDLE)`, `(state == S_WORD_RDY)`, `(state == S_LAST_RDY)`                                                                |
+| `CS_N`, `SCLK_EN`, `MOSI_EN`                                                                       | Ctrl→DP | Moore  | Drives `CS_REG`, `SCLK_GEN`/`CLK_DIV` enable, and `MUX_MOSI` select                                                                                 |
+| `LD_MODE`                                                                                          | Ctrl→DP | Mealy  | `fast_mode <= (addr[15:0] == 16'h0006)`                                                                                                             |
+| `SET_ERR`                                                                                          | Ctrl→DP | Mealy  | `err_reg <= 1'b1`                                                                                                                                   |
+| `INIT`                                                                                             | Ctrl→DP | Mealy  | `err_reg <= 0`; `total_bits <= len_bits`; `tx_sr <= {(fast_mode ? 8'h0B : 8'h03), START}`; clear `clk_div`, `cnt_tx`, `rx_cnt`, `word_cnt`, `rx_sr` |
+| `SH_TX`                                                                                            | Ctrl→DP | Mealy  | `tx_sr <= {tx_sr[30:0], 1'b0}`; `cnt_tx <= cnt_tx + 1`                                                                                              |
+| `CLR_TX`                                                                                           | Ctrl→DP | Mealy  | `cnt_tx <= 6'd0` (prepares 8-cycle dummy count `0..7` at `S_TX_CMD` exit)                                                                           |
+| `CAP_RX`                                                                                           | Ctrl→DP | Mealy  | `rx_sr <= {rx_sr[30:0], MISO}`; `word_cnt <= word_cnt + 1`; `rx_cnt <= rx_cnt + 1`                                                                  |
+| `NEXT_WORD`                                                                                        | Ctrl→DP | Mealy  | `word_cnt <= 0`; `rx_sr <= 0`; `clk_div <= 0`                                                                                                       |
+| `LD_LAST`                                                                                          | Ctrl→DP | Mealy  | `valid_bytes <= word_cnt[5:3]`; `hold_cnt <= 0`                                                                                                     |
+| `INC_HOLD`                                                                                         | Ctrl→DP | Mealy  | `hold_cnt <= hold_cnt + 1`                                                                                                                          |
+| `wr_cmd`, `rd_data`, `rd_last`                                                                     | DP→Ctrl | Status | `CSC & wr & (addr[15:0]==16'h0006 \|\| addr[15:0]==16'h0007)`, `rd_strobe & (addr[15:0]==16'h0011)`, `rd_strobe & (addr[15:0]==16'h0014)`           |
+| `fast_mode`, `addr_ok`, `sclk_rise/fall`, `tx_done`, `dum_done`, `word_full`, `rx_done`, `hold_tc` | DP→Ctrl | Status | Mode flag and comparator flags from Table 2.1                                                                                                       |
 
 ---
 
@@ -66,32 +67,32 @@ This chapter translates the [Chapter 02 Architecture](02_architecture.md) into p
 
 ![READ and FAST_READ 9-state circular FSM](../diagrams/design/asm_read.svg)
 
-*Figure 3 — 9-state Control FSM (`state[3:0]`, unused encodings default to `S_IDLE`) supporting both `READ (0x03)` and `FAST_READ (0x0B)`.*
+_Figure 3 — 9-state Control FSM (`state[3:0]`, unused encodings default to `S_IDLE`) supporting both `READ (0x03)` and `FAST_READ (0x0B)`._
 
-### 3.1 States & Transitions *(unlisted Moore/Mealy outputs default to `0`)*
+### 3.1 States & Transitions _(unlisted Moore/Mealy outputs default to `0`)_
 
-| State (`4b`) | Active Moore | Condition → Mealy Action → Next State |
-|---|---|---|
-| `0000 S_IDLE` *(rst)* | `CS_N=1` | `~wr_cmd` → `S_IDLE` \| `wr_cmd` → `LD_MODE` → `S_VALIDATE` |
-| `0001 S_VALIDATE` | `BUSY=1, CS_N=1` | `~addr_ok` → `SET_ERR` → `S_IDLE` \| `addr_ok` → `INIT` → `S_CS_ASSERT` |
-| `0010 S_CS_ASSERT` | `BUSY=1, MOSI_EN=1` (`CS_N=0`) | Unconditional → `S_TX_CMD_ADDR` *(asserts `CS#=0` for `20 ns >= t_SLCH` before `SCLK ↑`)* |
-| `0011 S_TX_CMD_ADDR` | `BUSY=1, SCLK_EN=1, MOSI_EN=1` | `~sclk_fall` → `S_TX_CMD_ADDR` \| `sclk_fall & ~tx_done` → `SH_TX` → `S_TX_CMD_ADDR` \| `sclk_fall & tx_done & fast_mode` → `CLR_TX` → `S_DUMMY` \| `sclk_fall & tx_done & ~fast_mode` → `NEXT_WORD` → `S_RX_STREAM` |
-| `0100 S_DUMMY` | `BUSY=1, SCLK_EN=1` (`MOSI_EN=0`) | `~sclk_fall` → `S_DUMMY` \| `sclk_fall & ~dum_done` → `SH_TX` → `S_DUMMY` \| `sclk_fall & dum_done` → `NEXT_WORD` → `S_RX_STREAM` |
-| `0101 S_RX_STREAM` | `BUSY=1, SCLK_EN=1` | `sclk_rise` → `CAP_RX` → `S_RX_STREAM` \| `sclk_fall & rx_done` → `LD_LAST` → `S_CS_DESELECT` \| `sclk_fall & ~rx_done & word_full` → `S_WORD_RDY` \| else → `S_RX_STREAM` |
-| `0110 S_WORD_RDY` | `BUSY=1, WORD_RDY=1` | `~rd_data` → `S_WORD_RDY` \| `rd_data` → `NEXT_WORD` → `S_RX_STREAM` |
-| `0111 S_CS_DESELECT` | `BUSY=1, CS_N=1` | `~hold_tc` → `INC_HOLD` → `S_CS_DESELECT` \| `hold_tc` → `S_LAST_RDY` |
-| `1000 S_LAST_RDY` | `BUSY=1, LAST=1, CS_N=1` | `~rd_last` → `S_LAST_RDY` \| `rd_last` → `S_IDLE` |
+| State (`4b`)          | Active Moore                      | Condition → Mealy Action → Next State                                                                                                                                                                                |
+| --------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0000 S_IDLE` _(rst)_ | `CS_N=1`                          | `~wr_cmd` → `S_IDLE` \| `wr_cmd` → `LD_MODE` → `S_VALIDATE`                                                                                                                                                          |
+| `0001 S_VALIDATE`     | `BUSY=1, CS_N=1`                  | `~addr_ok` → `SET_ERR` → `S_IDLE` \| `addr_ok` → `INIT` → `S_CS_ASSERT`                                                                                                                                              |
+| `0010 S_CS_ASSERT`    | `BUSY=1, MOSI_EN=1` (`CS_N=0`)    | Unconditional → `S_TX_CMD_ADDR` _(asserts `CS#=0` for `20 ns >= t_SLCH` before `SCLK ↑`)_                                                                                                                            |
+| `0011 S_TX_CMD_ADDR`  | `BUSY=1, SCLK_EN=1, MOSI_EN=1`    | `~sclk_fall` → `S_TX_CMD_ADDR` \| `sclk_fall & ~tx_done` → `SH_TX` → `S_TX_CMD_ADDR` \| `sclk_fall & tx_done & fast_mode` → `CLR_TX` → `S_DUMMY` \| `sclk_fall & tx_done & ~fast_mode` → `NEXT_WORD` → `S_RX_STREAM` |
+| `0100 S_DUMMY`        | `BUSY=1, SCLK_EN=1` (`MOSI_EN=0`) | `~sclk_fall` → `S_DUMMY` \| `sclk_fall & ~dum_done` → `SH_TX` → `S_DUMMY` \| `sclk_fall & dum_done` → `NEXT_WORD` → `S_RX_STREAM`                                                                                    |
+| `0101 S_RX_STREAM`    | `BUSY=1, SCLK_EN=1`               | `sclk_rise` → `CAP_RX` → `S_RX_STREAM` \| `sclk_fall & rx_done` → `LD_LAST` → `S_CS_DESELECT` \| `sclk_fall & ~rx_done & word_full` → `S_WORD_RDY` \| else → `S_RX_STREAM`                                           |
+| `0110 S_WORD_RDY`     | `BUSY=1, WORD_RDY=1`              | `~rd_data` → `S_WORD_RDY` \| `rd_data` → `NEXT_WORD` → `S_RX_STREAM`                                                                                                                                                 |
+| `0111 S_CS_DESELECT`  | `BUSY=1, CS_N=1`                  | `~hold_tc` → `INC_HOLD` → `S_CS_DESELECT` \| `hold_tc` → `S_LAST_RDY`                                                                                                                                                |
+| `1000 S_LAST_RDY`     | `BUSY=1, LAST=1, CS_N=1`          | `~rd_last` → `S_LAST_RDY` \| `rd_last` → `S_IDLE`                                                                                                                                                                    |
 
 ### 3.2 SPI Mode 0 Timing Check (`CLK_DIV = 8'd0`, `f_sys = 50 MHz`, `T_clk = 20 ns`)
 
-| Phase | State(s) | `CS#` / `SCLK` | Verified W25Q128JV Margin |
-|---|---|---|---|
-| Preload & `CS#` Assert | `S_VALIDATE` → `S_CS_ASSERT` | `1 → 0` / `0` | `tx_sr[31]` (`0x03`/`0x0B`) & `CS#=0` stable `20 ns` before 1st `SCLK ↑` (`t_SLCH >= 5 ns`, `t_DVCH >= 2 ns`) |
-| TX Shift (`32 bits`) | `S_TX_CMD_ADDR` | `0` / `0 ↔ 1` | Shifts `MOSI` on `sclk_fall`; Flash samples on `SCLK ↑` (`25 MHz`) |
-| Dummy Wait (`8 clk`, `0x0B`) | `S_DUMMY` | `0` / `0 ↔ 1` | Counts `0..7` on `sclk_fall` (`MOSI=0`, `CAP_RX=0`); 40th `SCLK ↓` launches `DataByte0[7]` (`t_CLQV <= 6 ns`) |
-| RX Sample (`1..N*8`) | `S_RX_STREAM` | `0` / `0 → 1` | `20 ns` settle after prior `SCLK ↓` (bit 31 for `0x03`, dummy clk 7 for `0x0B`) before `MISO` sample on `sclk_rise` |
-| Safe `SCLK=0` Pause/Stop | `S_RX_STREAM` (`sclk_fall`) | `0` / `1 → 0` | Leaves `S_RX_STREAM` only on `sclk_fall`, guaranteeing `SCLK = 0` without half-pulses |
-| `CS#` Deselect Hold | `S_CS_DESELECT` | `0 → 1` / `0` | `t_CLSH = 20 ns (>= 5 ns)`; `HOLD_CYC = 3` keeps `CS#=1` for `60 ns (>= t_SHSL2 = 50 ns)` |
+| Phase                        | State(s)                     | `CS#` / `SCLK` | Verified W25Q128JV Margin                                                                                           |
+| ---------------------------- | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Preload & `CS#` Assert       | `S_VALIDATE` → `S_CS_ASSERT` | `1 → 0` / `0`  | `tx_sr[31]` (`0x03`/`0x0B`) & `CS#=0` stable `20 ns` before 1st `SCLK ↑` (`t_SLCH >= 5 ns`, `t_DVCH >= 2 ns`)       |
+| TX Shift (`32 bits`)         | `S_TX_CMD_ADDR`              | `0` / `0 ↔ 1`  | Shifts `MOSI` on `sclk_fall`; Flash samples on `SCLK ↑` (`25 MHz`)                                                  |
+| Dummy Wait (`8 clk`, `0x0B`) | `S_DUMMY`                    | `0` / `0 ↔ 1`  | Counts `0..7` on `sclk_fall` (`MOSI=0`, `CAP_RX=0`); 40th `SCLK ↓` launches `DataByte0[7]` (`t_CLQV <= 6 ns`)       |
+| RX Sample (`1..N*8`)         | `S_RX_STREAM`                | `0` / `0 → 1`  | `20 ns` settle after prior `SCLK ↓` (bit 31 for `0x03`, dummy clk 7 for `0x0B`) before `MISO` sample on `sclk_rise` |
+| Safe `SCLK=0` Pause/Stop     | `S_RX_STREAM` (`sclk_fall`)  | `0` / `1 → 0`  | Leaves `S_RX_STREAM` only on `sclk_fall`, guaranteeing `SCLK = 0` without half-pulses                               |
+| `CS#` Deselect Hold          | `S_CS_DESELECT`              | `0 → 1` / `0`  | `t_CLSH = 20 ns (>= 5 ns)`; `HOLD_CYC = 3` keeps `CS#=1` for `60 ns (>= t_SHSL2 = 50 ns)`                           |
 
 ---
 
@@ -99,37 +100,37 @@ This chapter translates the [Chapter 02 Architecture](02_architecture.md) into p
 
 ![ERASE controller sub-datapath](../diagrams/design/datapath_erase_ctrl.svg)
 
-*Figure 4 — `spi_flash_ctrl` datapath extensions for `ERASE` reusing `spi_master` (`TX_SR`, `RX_SR`, `CLK_DIV`, `SCLK_GEN`, `MUX_MOSI`).*
+_Figure 4 — `spi_flash_ctrl` datapath extensions for `ERASE` reusing `spi_master` (`TX_SR`, `RX_SR`, `CLK_DIV`, `SCLK_GEN`, `MUX_MOSI`)._
 
 ### 4.1 Erase Datapath Extensions & Grouped Signals
 
-| Block / Signal | Dir / Width | Reset | Operation / Atomic Transfer (`posedge clk`) |
-|---|---|---|---|
-| `ER_TYPE` (`2b` Reg) | Ctrl | `2'd0` | `LD_ER`: `00` (`0x0020` → `0x20`, `500 ms`), `01` (`0x0021` → `0xD8`, `2.5 s`), `10` (`0x0030` → `0xC7`, `110 s`); flags `chip_mode = (er_type == 2'b10)` |
-| `PRESC_CNT` (`16b`), `TIMEOUT_CNT` (`17b`), `CMP_TO` | Ctrl | `0` | Driven by system `clk` whenever `TO_EN = 1`: `PRESC_CNT` asserts `ms_tick` every `MS_DIV + 1` cycles (`49999` → `1 ms` at `50 MHz`); `TIMEOUT_CNT` increments on `ms_tick`; `timeout_hit = (timeout_cnt >= timeout_lim)` |
-| `CNT_TX` (`6b`), `CNT_WORD` (`6b`) | Ctrl | `0` | `tx8 = (cnt_tx == 6'd7)`, `tx32 = (cnt_tx == 6'd31)`, `er_tx_done = chip_mode ? tx8 : tx32`; `byte_done = (word_cnt == 6'd8)`; `wip = rx_dout[0]` |
-| `LD_ER`, `LD_ER_CMD`, `LD_RDSR` | Ctrl→DP | Mealy | `LD_ER`: latch `ER_TYPE`, `err_reg <= 0`, load `{0x06, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div` \| `LD_ER_CMD`: `{er_cmd, START}` into `TX_SR`, clear `cnt_tx`/`clk_div` \| `LD_RDSR`: `{0x05, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div` |
-| `CLR_TO`, `CLR_HOLD`, `SET_ERR` | Ctrl→DP | Mealy | `CLR_TO`: clear `presc_cnt`, `timeout_cnt`, `hold_cnt` \| `CLR_HOLD`: clear `hold_cnt` \| `SET_ERR`: `err_reg <= 1'b1`, clear `hold_cnt` |
+| Block / Signal                                       | Dir / Width | Reset  | Operation / Atomic Transfer (`posedge clk`)                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ER_TYPE` (`2b` Reg)                                 | Ctrl        | `2'd0` | `LD_ER`: `00` (`0x0020` → `0x20`, `500 ms`), `01` (`0x0021` → `0xD8`, `2.5 s`), `10` (`0x0030` → `0xC7`, `110 s`); flags `chip_mode = (er_type == 2'b10)`                                                                                           |
+| `PRESC_CNT` (`16b`), `TIMEOUT_CNT` (`17b`), `CMP_TO` | Ctrl        | `0`    | Driven by system `clk` whenever `TO_EN = 1`: `PRESC_CNT` asserts `ms_tick` every `MS_DIV + 1` cycles (`49999` → `1 ms` at `50 MHz`); `TIMEOUT_CNT` increments on `ms_tick`; `timeout_hit = (timeout_cnt >= timeout_lim)`                            |
+| `CNT_TX` (`6b`), `CNT_WORD` (`6b`)                   | Ctrl        | `0`    | `tx8 = (cnt_tx == 6'd7)`, `tx32 = (cnt_tx == 6'd31)`, `er_tx_done = chip_mode ? tx8 : tx32`; `byte_done = (word_cnt == 6'd8)`; `wip = rx_dout[0]`                                                                                                   |
+| `LD_ER`, `LD_ER_CMD`, `LD_RDSR`                      | Ctrl→DP     | Mealy  | `LD_ER`: latch `ER_TYPE`, `err_reg <= 0`, load `{0x06, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div` \| `LD_ER_CMD`: `{er_cmd, START}` into `TX_SR`, clear `cnt_tx`/`clk_div` \| `LD_RDSR`: `{0x05, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div` |
+| `CLR_TO`, `CLR_HOLD`, `SET_ERR`                      | Ctrl→DP     | Mealy  | `CLR_TO`: clear `presc_cnt`, `timeout_cnt`, `hold_cnt` \| `CLR_HOLD`: clear `hold_cnt` \| `SET_ERR`: `err_reg <= 1'b1`, clear `hold_cnt`                                                                                                            |
 
 ![ERASE 11-state circular FSM](../diagrams/design/asm_erase.svg)
 
-*Figure 5 — 11-state `ERASE` Control FSM (`state[3:0]`, unused `1011..1111` default to `S_IDLE`) sequencing `WREN`, `ERASE`, and continuous `RDSR1` polling.*
+_Figure 5 — 11-state `ERASE` Control FSM (`state[3:0]`, unused `1011..1111` default to `S_IDLE`) sequencing `WREN`, `ERASE`, and continuous `RDSR1` polling._
 
 ### 4.2 Erase FSM States & Timing Verification
 
-| State (`4b`) | Active Moore (`0` rest) | Condition → Mealy → Next State | W25Q128JV Timing / Protocol Invariant |
-|---|---|---|---|
-| `0000 S_IDLE` *(rst)* | `CS_N=1` | `~wr_er` → `S_IDLE` \| `wr_er` → `LD_ER` → `S_WREN_CS` | `wr_er = CSC & wr & (addr[15:0] == 16'h0020 \|\| 16'h0021 \|\| 16'h0030)` |
-| `0001 S_WREN_CS` | `BUSY=1, MOSI_EN=1` | `1 clk` → `S_WREN_TX` | `t_SLCH = 20 ns >= 5 ns` before `0x06` bit 7 |
-| `0010 S_WREN_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `CLR_HOLD` → `S_WREN_HOLD` | Shifts `0x06` (`8` clocks), stops `SCLK = 0` |
-| `0011 S_WREN_HOLD` | `BUSY=1, CS_N=1` | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_ER_CMD` → `S_ER_CS` | `CS#=1` for `60 ns >= t_SHSL2 (50 ns)` latches `WEL = 1` |
-| `0100 S_ER_CS` | `BUSY=1, MOSI_EN=1` | `1 clk` → `S_ER_TX` | `t_SLCH = 20 ns` before Erase opcode MSB |
-| `0101 S_ER_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1` | `sclk_fall & ~er_tx_done` → `SH_TX` \| `sclk_fall & er_tx_done` → `CLR_TO` → `S_ER_HOLD` | `8` clocks (`0xC7`) or `32` clocks (`0x20`/`0xD8`), stops `SCLK = 0` |
-| `0110 S_ER_HOLD` | `BUSY=1, CS_N=1, TO_EN=1` | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_RDSR` → `S_POLL_CS` | `CS#=1` `>= 50 ns` starts internal erase & `clk` timeout |
-| `0111 S_POLL_CS` | `BUSY=1, MOSI_EN=1, TO_EN=1` | `1 clk` → `S_POLL_TX` | `t_SLCH = 20 ns` before `0x05` MSB |
-| `1000 S_POLL_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1, TO_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `NEXT_WORD` → `S_POLL_RX` | Sends `0x05` once; clears `word_cnt`/`rx_sr` |
-| `1001 S_POLL_RX` | `BUSY=1, SCLK_EN=1, TO_EN=1` | `sclk_rise` → `CAP_RX` \| `sclk_fall & byte_done & ~wip` → `CLR_HOLD` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & timeout_hit` → `SET_ERR` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & ~timeout_hit` → `NEXT_WORD` → `S_POLL_RX` | Continuous `RDSR1` (`MOSI=0`); evaluates `wip = rx_dout[0]` every 8th `SCLK ↓` |
-| `1010 S_DONE_HOLD` | `BUSY=1, CS_N=1` | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `S_IDLE` | `CS#=1` `60 ns >= t_SHSL2`; releases `BUSY = 0` (`ERR` preserved if timeout) |
+| State (`4b`)          | Active Moore (`0` rest)                 | Condition → Mealy → Next State                                                                                                                                                                                                               | W25Q128JV Timing / Protocol Invariant                                          |
+| --------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `0000 S_IDLE` _(rst)_ | `CS_N=1`                                | `~wr_er` → `S_IDLE` \| `wr_er` → `LD_ER` → `S_WREN_CS`                                                                                                                                                                                       | `wr_er = CSC & wr & (addr[15:0] == 16'h0020 \|\| 16'h0021 \|\| 16'h0030)`      |
+| `0001 S_WREN_CS`      | `BUSY=1, MOSI_EN=1`                     | `1 clk` → `S_WREN_TX`                                                                                                                                                                                                                        | `t_SLCH = 20 ns >= 5 ns` before `0x06` bit 7                                   |
+| `0010 S_WREN_TX`      | `BUSY=1, SCLK_EN=1, MOSI_EN=1`          | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `CLR_HOLD` → `S_WREN_HOLD`                                                                                                                                                               | Shifts `0x06` (`8` clocks), stops `SCLK = 0`                                   |
+| `0011 S_WREN_HOLD`    | `BUSY=1, CS_N=1`                        | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_ER_CMD` → `S_ER_CS`                                                                                                                                                                               | `CS#=1` for `60 ns >= t_SHSL2 (50 ns)` latches `WEL = 1`                       |
+| `0100 S_ER_CS`        | `BUSY=1, MOSI_EN=1`                     | `1 clk` → `S_ER_TX`                                                                                                                                                                                                                          | `t_SLCH = 20 ns` before Erase opcode MSB                                       |
+| `0101 S_ER_TX`        | `BUSY=1, SCLK_EN=1, MOSI_EN=1`          | `sclk_fall & ~er_tx_done` → `SH_TX` \| `sclk_fall & er_tx_done` → `CLR_TO` → `S_ER_HOLD`                                                                                                                                                     | `8` clocks (`0xC7`) or `32` clocks (`0x20`/`0xD8`), stops `SCLK = 0`           |
+| `0110 S_ER_HOLD`      | `BUSY=1, CS_N=1, TO_EN=1`               | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_RDSR` → `S_POLL_CS`                                                                                                                                                                               | `CS#=1` `>= 50 ns` starts internal erase & `clk` timeout                       |
+| `0111 S_POLL_CS`      | `BUSY=1, MOSI_EN=1, TO_EN=1`            | `1 clk` → `S_POLL_TX`                                                                                                                                                                                                                        | `t_SLCH = 20 ns` before `0x05` MSB                                             |
+| `1000 S_POLL_TX`      | `BUSY=1, SCLK_EN=1, MOSI_EN=1, TO_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `NEXT_WORD` → `S_POLL_RX`                                                                                                                                                                | Sends `0x05` once; clears `word_cnt`/`rx_sr`                                   |
+| `1001 S_POLL_RX`      | `BUSY=1, SCLK_EN=1, TO_EN=1`            | `sclk_rise` → `CAP_RX` \| `sclk_fall & byte_done & ~wip` → `CLR_HOLD` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & timeout_hit` → `SET_ERR` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & ~timeout_hit` → `NEXT_WORD` → `S_POLL_RX` | Continuous `RDSR1` (`MOSI=0`); evaluates `wip = rx_dout[0]` every 8th `SCLK ↓` |
+| `1010 S_DONE_HOLD`    | `BUSY=1, CS_N=1`                        | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `S_IDLE`                                                                                                                                                                                              | `CS#=1` `60 ns >= t_SHSL2`; releases `BUSY = 0` (`ERR` preserved if timeout)   |
 
 ---
 
@@ -137,42 +138,42 @@ This chapter translates the [Chapter 02 Architecture](02_architecture.md) into p
 
 ![WRITE controller sub-datapath](../diagrams/design/datapath_write_ctrl.svg)
 
-*Figure 6 — `spi_flash_ctrl` datapath extensions for `WRITE` (`0x02`) reusing `spi_master` (`TX_SR`, `RX_SR`, `CLK_DIV`, `SCLK_GEN`, `MUX_MOSI`).*
+_Figure 6 — `spi_flash_ctrl` datapath extensions for `WRITE` (`0x02`) reusing `spi_master` (`TX_SR`, `RX_SR`, `CLK_DIV`, `SCLK_GEN`, `MUX_MOSI`)._
 
 ### 5.1 Write Datapath Extensions & Grouped Signals
 
-| Block / Signal | Dir / Width | Reset | Operation / Atomic Transfer (`posedge clk`) |
-|---|---|---|---|
-| `CMP_VAL_SIZE` | Comb | — | Computes `wr_valid = (end_addr >= start_addr) & (start_addr[23:8] == end_addr[23:8])` (`1..256` B single page), `total_bytes = end_addr[8:0] - start_addr[8:0] + 9'd1`, and `total_bits = {total_bytes, 3'b000}` (`8..2048` bits) |
-| `WR_EDGE` (`1b` Reg) | Ctrl | `1'b0` | `wr_prev <= CSC & wr`; single-cycle pulse `wr_tx_data = (CSC & wr) & ~wr_prev & (addr[15:0] == 16'h0016)` atomically captures big-endian `TX_DATA` word while `SCLK = 0` |
-| `CNT_TX` (`6b`), `CNT_WORD` (`6b`), `CNT_TX_TOT` (`12b`) | Ctrl | `0` | `tx8 = (cnt_tx == 6'd7)`, `tx32 = (cnt_tx == 6'd31)`; `word_tx_done = (word_cnt == 6'd31)` (evaluated on 32nd `sclk_fall` before `SH_DATA`), `byte_done = (word_cnt == 6'd8)` (`RDSR1`, post-`sclk_rise`), `all_tx_done = ((tx_total_cnt + 12'd1) == total_bits)` |
-| `PRESC_CNT` (`16b`), `TO_CNT` (`17b`), `WIP` | Ctrl | `0` | Shared `clk`-driven timer (`MS_DIV = 49999` → `1 ms` at `50 MHz`) compared against **`TIMEOUT_LIM_PP = 17'd10` (`10 ms` > $t_{PP\text{ max}} = 3\text{ ms}$)** → `timeout_hit`; `wip = rx_dout[0]` |
-| `WR_VAL`, `INIT_WREN`, `LD_PP_HDR` | Ctrl→DP | Mealy | `WR_VAL`: `err_reg <= 1'b0` (`total_bits` driven combinationally by `CMP_VAL_SIZE` while `BUSY = 1` protects `START`/`END`); `INIT_WREN`: load `{0x06, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div`; `LD_PP_HDR`: load `{0x02, START_ADDR}` into `TX_SR`, clear `cnt_tx`/`clk_div` |
-| `CLR_TX_TOT`, `LD_TX_WORD`, `SH_DATA`, `INC_TX_TOT` | Ctrl→DP | Mealy | `CLR_TX_TOT`: clear `tx_total_cnt`/`word_cnt`/`clk_div`; `LD_TX_WORD`: load `d_in[31:0]` into `TX_SR`, clear `word_cnt`/`clk_div` (1 `clk` settling gives `20 ns >= t_DVCH`); `SH_DATA`: `SH_TX` + increment `tx_total_cnt` & `word_cnt`; `INC_TX_TOT`: increment `tx_total_cnt` & clear `word_cnt` |
-| `CLR_TO`, `LD_RDSR`, `CLR_HOLD`, `SET_ERR` | Ctrl→DP | Mealy | `CLR_TO`: clear `presc_cnt`, `timeout_cnt`, `hold_cnt`; `LD_RDSR`: load `{0x05, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div`; `CLR_HOLD`: clear `hold_cnt`; `SET_ERR`: `err_reg <= 1'b1`, clear `hold_cnt` |
+| Block / Signal                                           | Dir / Width | Reset  | Operation / Atomic Transfer (`posedge clk`)                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CMP_VAL_SIZE`                                           | Comb        | —      | Computes `wr_valid = (end_addr >= start_addr) & (start_addr[23:8] == end_addr[23:8])` (`1..256` B single page), `total_bytes = end_addr[8:0] - start_addr[8:0] + 9'd1`, and `total_bits = {total_bytes, 3'b000}` (`8..2048` bits)                                                                   |
+| `WR_EDGE` (`1b` Reg)                                     | Ctrl        | `1'b0` | `wr_prev <= CSC & wr`; single-cycle pulse `wr_tx_data = (CSC & wr) & ~wr_prev & (addr[15:0] == 16'h0016)` atomically captures big-endian `TX_DATA` word while `SCLK = 0`                                                                                                                            |
+| `CNT_TX` (`6b`), `CNT_WORD` (`6b`), `CNT_TX_TOT` (`12b`) | Ctrl        | `0`    | `tx8 = (cnt_tx == 6'd7)`, `tx32 = (cnt_tx == 6'd31)`; `word_tx_done = (word_cnt == 6'd31)` (evaluated on 32nd `sclk_fall` before `SH_DATA`), `byte_done = (word_cnt == 6'd8)` (`RDSR1`, post-`sclk_rise`), `all_tx_done = ((tx_total_cnt + 12'd1) == total_bits)`                                   |
+| `PRESC_CNT` (`16b`), `TO_CNT` (`17b`), `WIP`             | Ctrl        | `0`    | Shared `clk`-driven timer (`MS_DIV = 49999` → `1 ms` at `50 MHz`) compared against **`TIMEOUT_LIM_PP = 17'd10` (`10 ms` > $t_{PP\text{ max}} = 3\text{ ms}$)** → `timeout_hit`; `wip = rx_dout[0]`                                                                                                  |
+| `WR_VAL`, `INIT_WREN`, `LD_PP_HDR`                       | Ctrl→DP     | Mealy  | `WR_VAL`: `err_reg <= 1'b0` (`total_bits` driven combinationally by `CMP_VAL_SIZE` while `BUSY = 1` protects `START`/`END`); `INIT_WREN`: load `{0x06, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div`; `LD_PP_HDR`: load `{0x02, START_ADDR}` into `TX_SR`, clear `cnt_tx`/`clk_div`                |
+| `CLR_TX_TOT`, `LD_TX_WORD`, `SH_DATA`, `INC_TX_TOT`      | Ctrl→DP     | Mealy  | `CLR_TX_TOT`: clear `tx_total_cnt`/`word_cnt`/`clk_div`; `LD_TX_WORD`: load `d_in[31:0]` into `TX_SR`, clear `word_cnt`/`clk_div` (1 `clk` settling gives `20 ns >= t_DVCH`); `SH_DATA`: `SH_TX` + increment `tx_total_cnt` & `word_cnt`; `INC_TX_TOT`: increment `tx_total_cnt` & clear `word_cnt` |
+| `CLR_TO`, `LD_RDSR`, `CLR_HOLD`, `SET_ERR`               | Ctrl→DP     | Mealy  | `CLR_TO`: clear `presc_cnt`, `timeout_cnt`, `hold_cnt`; `LD_RDSR`: load `{0x05, 24'd0}` into `TX_SR`, clear `cnt_tx`/`clk_div`; `CLR_HOLD`: clear `hold_cnt`; `SET_ERR`: `err_reg <= 1'b1`, clear `hold_cnt`                                                                                        |
 
 ![WRITE 14-state circular FSM](../diagrams/design/asm_write.svg)
 
-*Figure 7 — 14-state `WRITE` Control FSM (`state[3:0]`, unused `1110..1111` default to `S_IDLE`) sequencing validation, `WREN`, `PAGE_PROGRAM` handshake, and `RDSR1` polling.*
+_Figure 7 — 14-state `WRITE` Control FSM (`state[3:0]`, unused `1110..1111` default to `S_IDLE`) sequencing validation, `WREN`, `PAGE_PROGRAM` handshake, and `RDSR1` polling._
 
 ### 5.2 Write FSM States & Timing Verification
 
-| State (`4b`) | Active Moore (`0` rest) | Condition → Mealy → Next State | W25Q128JV Timing / Protocol Invariant |
-|---|---|---|---|
-| `0000 S_IDLE` *(rst)* | `CS_N=1` | `~wr_write` → `S_IDLE` \| `wr_write` → `WR_VAL` → `S_WR_VAL` | `wr_write = CSC & wr & (addr[15:0] == 16'h0005)`; clears `ERR` on valid trigger |
-| `0001 S_WR_VAL` | `BUSY=1, CS_N=1` | `~wr_valid` → `SET_ERR` → `S_IDLE` \| `wr_valid` → `INIT_WREN` → `S_WREN_CS` | Rejects cross-page / invalid range before issuing `WREN` (`BUSY -> 0`, `CS#=1`) |
-| `0010 S_WREN_CS` | `BUSY=1, MOSI_EN=1` | `1 clk` → `S_WREN_TX` | `t_SLCH = 20 ns >= 5 ns` before `0x06` bit 7 |
-| `0011 S_WREN_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `CLR_HOLD` → `S_WREN_HOLD` | Shifts `0x06` (`8` clocks), stops `SCLK = 0` |
-| `0100 S_WREN_HOLD` | `BUSY=1, CS_N=1` | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_PP_HDR` → `S_PP_CS` | `CS#=1` for `60 ns >= t_SHSL2 (50 ns)` latches `WEL = 1` |
-| `0101 S_PP_CS` | `BUSY=1, MOSI_EN=1` | `1 clk` → `S_PP_CMD_TX` | `t_SLCH = 20 ns` before `0x02` opcode MSB |
-| `0110 S_PP_CMD_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1` | `sclk_fall & ~tx32` → `SH_TX` \| `sclk_fall & tx32` → `CLR_TX_TOT` → `S_WR_REQ` | Shifts `{0x02, START}` (`32` clocks), pauses `SCLK = 0` with `CS# = 0` |
-| `0111 S_WR_REQ` | `BUSY=1, DATA_REQ=1` | `~wr_tx_data` → `S_WR_REQ` \| `wr_tx_data` → `LD_TX_WORD` → `S_WR_DATA_TX` | Exposes `DATA_REQ = 1` (`0x0010`); captures `TX_DATA` (`0x0016`); `1 clk` gives `20 ns >= t_DVCH` |
-| `1000 S_WR_DATA_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1` | `sclk_fall & all_tx_done` → `CLR_TO` → `S_PGM_HOLD` \| `sclk_fall & ~all_tx_done & word_tx_done` → `INC_TX_TOT` → `S_WR_REQ` \| `sclk_fall & ~all_tx_done & ~word_tx_done` → `SH_DATA` → `S_WR_DATA_TX` | `all_tx_done` takes priority on exact final bit; handles partial last words (`1..3` B) cleanly |
-| `1001 S_PGM_HOLD` | `BUSY=1, CS_N=1, TO_EN=1` | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_RDSR` → `S_POLL_CS` | `CS#=1` `>= 50 ns` triggers Flash `t_PP` (`WIP = 1`) and `10 ms` `clk` timeout |
-| `1010 S_POLL_CS` | `BUSY=1, MOSI_EN=1, TO_EN=1` | `1 clk` → `S_POLL_TX` | `t_SLCH = 20 ns` before `0x05` MSB |
-| `1011 S_POLL_TX` | `BUSY=1, SCLK_EN=1, MOSI_EN=1, TO_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `NEXT_WORD` → `S_POLL_RX` | Sends `0x05` once; clears `word_cnt`/`rx_sr` |
-| `1100 S_POLL_RX` | `BUSY=1, SCLK_EN=1, TO_EN=1` | `sclk_rise` → `CAP_RX` \| `sclk_fall & byte_done & ~wip` → `CLR_HOLD` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & timeout_hit` → `SET_ERR` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & ~timeout_hit` → `NEXT_WORD` → `S_POLL_RX` | Continuous `RDSR1` (`MOSI = 0`); evaluates `wip = rx_dout[0]` every 8th `SCLK ↓` |
-| `1101 S_DONE_HOLD` | `BUSY=1, CS_N=1` | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `S_IDLE` | `CS#=1` `60 ns >= t_SHSL2`; releases `BUSY = 0` (`ERR` preserved if timeout) |
+| State (`4b`)          | Active Moore (`0` rest)                 | Condition → Mealy → Next State                                                                                                                                                                                                               | W25Q128JV Timing / Protocol Invariant                                                             |
+| --------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `0000 S_IDLE` _(rst)_ | `CS_N=1`                                | `~wr_write` → `S_IDLE` \| `wr_write` → `WR_VAL` → `S_WR_VAL`                                                                                                                                                                                 | `wr_write = CSC & wr & (addr[15:0] == 16'h0005)`; clears `ERR` on valid trigger                   |
+| `0001 S_WR_VAL`       | `BUSY=1, CS_N=1`                        | `~wr_valid` → `SET_ERR` → `S_IDLE` \| `wr_valid` → `INIT_WREN` → `S_WREN_CS`                                                                                                                                                                 | Rejects cross-page / invalid range before issuing `WREN` (`BUSY -> 0`, `CS#=1`)                   |
+| `0010 S_WREN_CS`      | `BUSY=1, MOSI_EN=1`                     | `1 clk` → `S_WREN_TX`                                                                                                                                                                                                                        | `t_SLCH = 20 ns >= 5 ns` before `0x06` bit 7                                                      |
+| `0011 S_WREN_TX`      | `BUSY=1, SCLK_EN=1, MOSI_EN=1`          | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `CLR_HOLD` → `S_WREN_HOLD`                                                                                                                                                               | Shifts `0x06` (`8` clocks), stops `SCLK = 0`                                                      |
+| `0100 S_WREN_HOLD`    | `BUSY=1, CS_N=1`                        | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_PP_HDR` → `S_PP_CS`                                                                                                                                                                               | `CS#=1` for `60 ns >= t_SHSL2 (50 ns)` latches `WEL = 1`                                          |
+| `0101 S_PP_CS`        | `BUSY=1, MOSI_EN=1`                     | `1 clk` → `S_PP_CMD_TX`                                                                                                                                                                                                                      | `t_SLCH = 20 ns` before `0x02` opcode MSB                                                         |
+| `0110 S_PP_CMD_TX`    | `BUSY=1, SCLK_EN=1, MOSI_EN=1`          | `sclk_fall & ~tx32` → `SH_TX` \| `sclk_fall & tx32` → `CLR_TX_TOT` → `S_WR_REQ`                                                                                                                                                              | Shifts `{0x02, START}` (`32` clocks), pauses `SCLK = 0` with `CS# = 0`                            |
+| `0111 S_WR_REQ`       | `BUSY=1, DATA_REQ=1`                    | `~wr_tx_data` → `S_WR_REQ` \| `wr_tx_data` → `LD_TX_WORD` → `S_WR_DATA_TX`                                                                                                                                                                   | Exposes `DATA_REQ = 1` (`0x0010`); captures `TX_DATA` (`0x0016`); `1 clk` gives `20 ns >= t_DVCH` |
+| `1000 S_WR_DATA_TX`   | `BUSY=1, SCLK_EN=1, MOSI_EN=1`          | `sclk_fall & all_tx_done` → `CLR_TO` → `S_PGM_HOLD` \| `sclk_fall & ~all_tx_done & word_tx_done` → `INC_TX_TOT` → `S_WR_REQ` \| `sclk_fall & ~all_tx_done & ~word_tx_done` → `SH_DATA` → `S_WR_DATA_TX`                                      | `all_tx_done` takes priority on exact final bit; handles partial last words (`1..3` B) cleanly    |
+| `1001 S_PGM_HOLD`     | `BUSY=1, CS_N=1, TO_EN=1`               | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `LD_RDSR` → `S_POLL_CS`                                                                                                                                                                               | `CS#=1` `>= 50 ns` triggers Flash `t_PP` (`WIP = 1`) and `10 ms` `clk` timeout                    |
+| `1010 S_POLL_CS`      | `BUSY=1, MOSI_EN=1, TO_EN=1`            | `1 clk` → `S_POLL_TX`                                                                                                                                                                                                                        | `t_SLCH = 20 ns` before `0x05` MSB                                                                |
+| `1011 S_POLL_TX`      | `BUSY=1, SCLK_EN=1, MOSI_EN=1, TO_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `NEXT_WORD` → `S_POLL_RX`                                                                                                                                                                | Sends `0x05` once; clears `word_cnt`/`rx_sr`                                                      |
+| `1100 S_POLL_RX`      | `BUSY=1, SCLK_EN=1, TO_EN=1`            | `sclk_rise` → `CAP_RX` \| `sclk_fall & byte_done & ~wip` → `CLR_HOLD` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & timeout_hit` → `SET_ERR` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & ~timeout_hit` → `NEXT_WORD` → `S_POLL_RX` | Continuous `RDSR1` (`MOSI = 0`); evaluates `wip = rx_dout[0]` every 8th `SCLK ↓`                  |
+| `1101 S_DONE_HOLD`    | `BUSY=1, CS_N=1`                        | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `S_IDLE`                                                                                                                                                                                              | `CS#=1` `60 ns >= t_SHSL2`; releases `BUSY = 0` (`ERR` preserved if timeout)                      |
 
 ---
 

@@ -123,6 +123,6 @@ The `ERASE` flow automates Flash write enable (`WREN 0x06`), command/address dis
 
 ---
 
-[← Previous: SoC Bus Interface](soc_bus_interface.md) · [↑ Specification index](README.md) · [Next: 02 — Architecture →](../02_architecture.md)
+[← Previous: SoC Bus Interface](soc_bus_interface.md) · [↑ Specification index](README.md) · [Next: Requirements →](requirements.md)
 
 *Authors: @camahechag, @jcanizalez16, @edfrancos*

@@ -1,226 +1,93 @@
-# Controller Requirements
+# 01.6 — Controller Requirements (Gate G0 Baseline)
 
 [← Back to Specification index](README.md) · [← Back to project README](../../README.md)
 
-## Contents
-
-1. [Purpose](#1-purpose)
-2. [System context](#2-system-context)
-3. [Functional requirements](#3-functional-requirements)
-4. [Non-functional requirements](#4-non-functional-requirements)
-5. [Traceability matrix](#5-traceability-matrix)
-6. [Acceptance criteria](#6-acceptance-criteria)
-7. [Out-of-scope items](#7-out-of-scope-items)
-8. [References](#8-references)
+This baseline defines the consolidated functional (`RF-NN`) and non-functional (`RNF-NN`) requirements reconciled across [`flash_memory.md`](flash_memory.md), [`spi_protocol.md`](spi_protocol.md), [`flash_commands.md`](flash_commands.md), [`soc_bus_interface.md`](soc_bus_interface.md), and [`operation_flow.md`](operation_flow.md).
 
 ---
 
-## 1. Purpose
+## 1. Functional Requirements (`RF`)
 
-This document defines **what** the SPI-Flash Controller must do. It sits
-between the memory description ([`flash_memory.md`](flash_memory.md)), the
-protocol ([`spi_protocol.md`](spi_protocol.md)) and the command set
-([`flash_commands.md`](flash_commands.md)) on one side, and the architecture
-([`../02_architecture.md`](../02_architecture.md)) and RTL on the other.
-
-Each requirement has a unique identifier (`RF-NN` for functional,
-`RNF-NN` for non-functional) and is traceable to:
-
-- the command or feature it comes from (left column of the traceability
-  matrix in Section 5),
-- the CSR register that implements it ([`csr_interface.md`](csr_interface.md)),
-- the verification test that proves it ([`../04_verification.md`](../04_verification.md)).
-
-A requirement that cannot be traced to a test is an unverified requirement
-and is not considered met.
-
-## 2. System context
-
-The controller is a memory-mapped peripheral attached to the FemtoRV32
-SoC data bus. On one side it exposes the standard course port contract
-(`d_in`, `cs`, `addr`, `rd`, `wr`, `d_out`); on the other side it drives
-the four SPI wires (`SCLK`, `MOSI`, `MISO`, `CS`) to the external Flash.
-
-
-![System context](../../diagrams/architecture/system_context.svg)
-
-*Figure 1 — System context. The controller bridges the FemtoRV32 SoC's
-memory bus (`d_in`, `cs`, `addr`, `rd`, `wr`, `d_out`) on the left and
-the external SPI NOR Flash (`SCLK`, `MOSI`, `MISO`, `CS`) on the right.
-The controller is placed at base `0x420000` with a 64 KB window.*
-The controller is located at base address `0x420000` and spans
-`0x420000–0x42FFFF` (see the course memory map). It uses exactly one
-`cs[i]` line from the address decoder; the index `i` is fixed by the
-integration team.
-
-## 3. Functional requirements
-
-### 3.1 Bus and CSR interface
+### 1.1 SoC MMIO Bus & Configuration
 
 | ID | Requirement | Source |
 |---|---|---|
-| **RF-01** | The controller shall expose the course peripheral port contract: `input [31:0] d_in`, `input cs`, `input [N-1:0] addr`, `input rd`, `input wr`, `output reg [31:0] d_out`. | PBL spec |
-| **RF-02** | The controller shall respond only when `cs` is asserted, and shall drive `d_out` to zero (or high-Z, per course convention) otherwise. | PBL spec |
-| **RF-03** | The controller shall decode word-aligned offsets within its 64 KB window: `0x00` CTRL, `0x04` STATUS, `0x08` ADDR, `0x0C` DATA, `0x10` LEN, `0x14` CFG. | `csr_interface.md` |
-| **RF-04** | The controller shall accept write access to CTRL, ADDR, DATA, LEN and CFG, and read access to STATUS and DATA. | `csr_interface.md` |
-| **RF-05** | `ADDR` shall hold a 24-bit Flash byte address; bits `[31:24]` shall be ignored. | `flash_memory.md` §5 |
-| **RF-06** | `LEN` shall hold a transfer length from 1 to 256 bytes; a write of 0 or >256 shall be clamped or rejected (implementation-defined). | `flash_memory.md` §4 |
+| **RF-01** | Expose the course peripheral port contract (`clk`, `rst`, `d_in[31:0]`, `CSC`/`cs`, `addr[15:0]`, `rd`, `wr`, `d_out[31:0]`) at window `0x420000–0x42FFFF`. | `soc_bus_interface.md` §1–2 |
+| **RF-02** | Ignore writes when `CSC = 0` and drive `d_out[31:0] = 32'd0` whenever `CSC = 0` or `rd = 0`. | `soc_bus_interface.md` §2 |
+| **RF-03** | Decode active MMIO offsets `0x0004`–`0x0030` per the frozen CSR table ([`csr_interface.md`](csr_interface.md#1-consolidated-mmio-register--status-map)); ignore configuration writes (`CLK_DIV_CFG`, `START_ADDR`, `END_ADDR`) while `BUSY = 1`. | `csr_interface.md` §1 |
+| **RF-04** | Latch 24-bit Flash addresses in `START_ADDR` (`0x0009`) and `END_ADDR` (`0x0008`), ignoring upper bits `d_in[31:24]`. | `flash_memory.md` §5 |
 
-### 3.2 SPI master
+### 1.2 Physical Mode 0 Master (`spi_master`)
 
 | ID | Requirement | Source |
 |---|---|---|
-| **RF-07** | The controller shall generate `SCLK` in SPI Mode 0 (`CPOL=0`, `CPHA=0`): idle low, data sampled on rising edge, data changed on falling edge. | `spi_protocol.md` §6 |
-| **RF-08** | The controller shall generate `SCLK` with a programmable divider `CLK_DIV` such that `f_SCLK = f_sys / (2 · (CLK_DIV + 1))`. | `spi_protocol.md` §9 |
-| **RF-09** | The controller shall drive `CS` low at the start of every transaction and high at the end, and shall enforce a byte-boundary termination for WREN, WRSR, PAGE_PROGRAM, SECTOR_ERASE, BLOCK_ERASE and CHIP_ERASE. | `flash_commands.md` §6 |
-| **RF-10** | The controller shall shift bytes MSB-first on `MOSI` and shall sample `MISO` on the rising edge of `SCLK`. | `flash_commands.md` §2 |
+| **RF-05** | Operate in Standard 4-wire SPI **Mode 0** (`CPOL = 0`, `CPHA = 0`, MSB-first): shift `MOSI` on `SCLK ↓` (`sclk_fall`) and capture `MISO` on `SCLK ↑` (`sclk_rise`). | `spi_protocol.md` §5 |
+| **RF-06** | Program `SCLK` via `CLK_DIV_CFG` (`0x0004`, reset `8'd0`): $f_{\text{SCLK}} = f_{\text{sys}} / (2 \cdot (\text{CLK\_DIV} + 1))$, safely pausing `SCLK = 0` between 32-bit words without half-pulses. | `spi_protocol.md` §3; `03_design.md` |
+| **RF-07** | Enforce W25Q128JV `CS#` AC margins across every SPI frame: `t_SLCH >= 5 ns` (`1 clk = 20 ns` in `S_*_CS`) and `t_SHSL2 >= 50 ns` (`HOLD_CYC = 3`, `60 ns` at `50 MHz`). | `flash_memory.md` §7 |
 
-### 3.3 Command execution
-
-| ID | Requirement | Source |
-|---|---|---|
-| **RF-11** | The controller shall execute the **WREN (06h)** transaction: `CS` low, opcode `06h` on `MOSI`, `CS` high. `MISO` is not driven. | `flash_commands.md` §3.1 |
-| **RF-12** | The controller shall execute the **WRDI (04h)** transaction: `CS` low, opcode `04h`, `CS` high. `MISO` is not driven. | `flash_commands.md` §3.2 |
-| **RF-13** | The controller shall execute **RDSR1 (05h)** and capture the byte returned on `MISO` into the RX FIFO. | `flash_commands.md` §3.3 |
-| **RF-14** | The controller shall execute **RDSR2 (35h)** and capture the byte returned on `MISO` into the RX FIFO. | `flash_commands.md` §3.4 |
-| **RF-15** | The controller shall execute **WRSR (01h)**: `CS` low, opcode `01h`, one data byte from the TX FIFO on `MOSI`, `CS` high. `MISO` is not driven. | `flash_commands.md` §3.5 |
-| **RF-16** | The controller shall execute **READ (03h)**: `CS` low, opcode `03h`, 24-bit address, then `LEN` data bytes received from `MISO` into the RX FIFO, `CS` high. | `flash_commands.md` §4.1 |
-| **RF-17** | The controller shall execute **FAST_READ (0Bh)**: identical to READ plus one dummy byte (8 extra clocks) between the address and the first data byte. | `flash_commands.md` §4.2 |
-| **RF-18** | The controller shall execute **PAGE_PROGRAM (02h)**: `CS` low, opcode `02h`, 24-bit address, `LEN` data bytes from the TX FIFO on `MOSI`, `CS` high. | `flash_commands.md` §5.1 |
-| **RF-19** | The controller shall execute **SECTOR_ERASE (20h)**: `CS` low, opcode `20h`, 24-bit address, `CS` high. `MISO` is not driven. | `flash_commands.md` §5.2 |
-| **RF-20** | The controller shall execute **BLOCK_ERASE (D8h)**: `CS` low, opcode `D8h`, 24-bit address, `CS` high. `MISO` is not driven. | `flash_commands.md` §5.3 |
-| **RF-21** | The controller shall execute **CHIP_ERASE (C7h)**: `CS` low, opcode `C7h`, `CS` high. `MISO` is not driven. | `flash_commands.md` §5.4 |
-
-### 3.4 Status reporting
+### 1.3 Supported Flash Command Flows
 
 | ID | Requirement | Source |
 |---|---|---|
-| **RF-22** | The controller shall set `STATUS.BUSY = 1` for the entire duration of a transaction (from `START` to the internal completion, including FIFO drain for reads). | `csr_interface.md` |
-| **RF-23** | The controller shall set `STATUS.DONE = 1` when a transaction completes; `DONE` shall be cleared when STATUS is read. | `csr_interface.md` |
-| **RF-24** | The controller shall set `STATUS.ERR = 1` if a transaction is aborted (FIFO underrun/overrun, or timeout configured in CFG). | `csr_interface.md` |
-| **RF-25** | For each completed RDSR1 transaction, the controller shall mirror the returned status byte's bit 0 into `STATUS.WIP` and bit 1 into `STATUS.WEL`. | `csr_interface.md` |
+| **RF-08** | **`READ (0x03)` via `0x0007`:** Reject `END < START` (`ERR = 1`); otherwise stream 32-bit RX words (`0x0010 WORD_RDY` / `0x0011 RX_DATA`) and terminate cleanly at `END_ADDR` (`0x0012 LAST`, `0x0013 VALID_BYTES` `1..4`, `0x0014 RX_LAST`). | `operation_flow.md` §1 |
+| **RF-09** | **`FAST_READ (0x0B)` via `0x0006`:** Identical to `RF-08` with 8 deterministic dummy clocks (`MOSI = 0`, `MISO` ignored) between `START_ADDR` and payload bit 0. | `operation_flow.md` §2 |
+| **RF-10** | **`WRITE / PAGE_PROGRAM (0x02)` via `0x0005`:** Validate `(END >= START) & (START[23:8] == END[23:8])` (`1..256` B) before issuing `WREN (0x06)`; automatically run `WREN (0x06)` → `PAGE_PROGRAM (0x02)` (`0x0010 DATA_REQ` / `0x0016 TX_DATA`, MSB-first big-endian, partial trailing words packed `[31:32-8k]`) → continuous `RDSR1 (0x05)`. | `operation_flow.md` §3 |
+| **RF-11** | **`SECTOR_ERASE (0x20)`, `BLOCK_ERASE (0xD8)`, `CHIP_ERASE (0xC7)` via `0x0020`, `0x0021`, `0x0030`:** Automatically issue `WREN (0x06)` → erase frame (`32b` with `START_ADDR` for `0x20`/`0xD8`; `8b` opcode only for `0xC7`) → continuous `RDSR1 (0x05)`. | `operation_flow.md` §4 |
+| **RF-12** | **Automated `WIP` Polling & Timeout:** In `WRITE` and `ERASE`, continuously poll `WIP = rx_dout[0]` via `RDSR1 (0x05)` under a `clk`-driven `1 ms` timeout (`10 ms` PP, `500 ms` SE, `2,500 ms` BE, `110,000 ms` CE), setting `ERR = 1` and releasing `BUSY = 0` on expiration. | `operation_flow.md` §3–4 |
 
-### 3.5 Data flow
+### 1.4 Status, Edge Detection & Zero-FIFO Streaming
 
 | ID | Requirement | Source |
 |---|---|---|
-| **RF-26** | The controller shall provide a TX FIFO into which firmware writes bytes through the `DATA` register for PAGE_PROGRAM and WRSR. | `csr_interface.md` |
-| **RF-27** | The controller shall provide an RX FIFO from which firmware reads bytes through the `DATA` register for READ, FAST_READ, RDSR1 and RDSR2. | `csr_interface.md` |
-| **RF-28** | Writing to `DATA` when the TX FIFO is full shall be ignored and shall set `STATUS.ERR`. | `csr_interface.md` |
-| **RF-29** | Reading from `DATA` when the RX FIFO is empty shall return `0x00000000` and shall set `STATUS.ERR`. | `csr_interface.md` |
-| **RF-30** | `LEN` shall bound the number of bytes read from the RX FIFO or written from the TX FIFO per transaction. | `csr_interface.md` |
-
-## 4. Non-functional requirements
-
-| ID | Requirement | Rationale |
-|---|---|---|
-| **RNF-01** | The design shall be fully synthesizable Verilog-2001 (no SystemVerilog constructs). | Course toolchain |
-| **RNF-02** | `SCLK` shall not exceed 50 MHz for READ and 133 MHz for FAST_READ; the divider must allow both. | `flash_memory.md` §7 |
-| **RNF-03** | The design shall use a single clock domain (`clk`) with an asynchronous active-high reset (`rst`). No internal generated clocks except `SCLK`, which is derived synchronously and used only as a SPI output. | PBL spec |
-| **RNF-04** | The design shall be verified with `iverilog` and `gtkwave` using a self-checking testbench. | Course toolchain |
-| **RNF-05** | The design shall not modify the FemtoRV32 core, the address decoder, or any other peripheral. | PBL spec |
-| **RNF-06** | The CSR interface (`csr_interface.md`) shall be finalized before any RTL coding starts. | Method |
-| **RNF-07** | The design shall not implement Dual or Quad SPI; only Standard SPI with `MOSI`, `MISO`, `SCLK`, `CS` is required. | `flash_commands.md` §7 |
-| **RNF-08** | All I/O shall be synchronous to `clk`; no combinational paths longer than one register stage between `cs` and `d_out` are allowed. | Timing |
-| **RNF-09** | The RTL shall include a per-command testbench that exercises at least one full transaction for each of the 11 commands. | Verification |
-| **RNF-10** | The RTL shall be structured as at least two modules: `spi_master` (bit-level shifter) and `spi_flash_ctrl` (CSR + FSM). | Architecture |
-| **RNF-11** | The controller shall not exceed 500 LUTs on the target FPGA (to be confirmed after synthesis). | Budget |
-| **RNF-12** | The design shall reset to a state where `CS = 1`, `SCLK = 0`, `MOSI = 0` (idle). | Safety |
-
-## 5. Traceability matrix
-
-Each functional requirement traces back to a command or a CSR register and
-forward to the verification test that proves it. The verification column
-is filled in during `04_verification.md`; the cells that say "TBD" are
-placeholders until that document is written.
-
-### 5.1 Command traceability
-
-| Requirement | Command | Datasheet figure | CSR register(s) used |
-|---|---|---|---|
-| RF-11 | WREN (06h) | §8.2.1, Fig. 5 | CTRL (`CMD=WREN`), STATUS (`DONE`) |
-| RF-12 | WRDI (04h) | §8.2.3, Fig. 7 | CTRL, STATUS |
-| RF-13 | RDSR1 (05h) | §8.2.4, Fig. 8a | CTRL, DATA (RX), STATUS (`WIP`, `WEL`, `DONE`) |
-| RF-14 | RDSR2 (35h) | §8.2.4, Fig. 8a | CTRL, DATA (RX), STATUS |
-| RF-15 | WRSR (01h) | §8.2.5, Fig. 9a | CTRL, DATA (TX), LEN=1, STATUS |
-| RF-16 | READ (03h) | §8.2.6, Fig. 14 | CTRL, ADDR, LEN, DATA (RX), STATUS |
-| RF-17 | FAST_READ (0Bh) | §8.2.7, Fig. 16a | CTRL, ADDR, LEN, DATA (RX), STATUS |
-| RF-18 | PAGE_PROGRAM (02h) | §8.2.13, Fig. 29a | CTRL, ADDR, LEN, DATA (TX), STATUS |
-| RF-19 | SECTOR_ERASE (20h) | §8.2.15, Fig. 31a | CTRL, ADDR, STATUS |
-| RF-20 | BLOCK_ERASE (D8h) | §8.2.17, Fig. 33a | CTRL, ADDR, STATUS |
-| RF-21 | CHIP_ERASE (C7h) | §8.2.18, Fig. 34 | CTRL, STATUS |
-
-### 5.2 Interface traceability
-
-| Requirement | CSR register | Spec section |
-|---|---|---|
-| RF-01, RF-02 | (port contract) | PBL spec |
-| RF-03 | All registers | `csr_interface.md` §2 |
-| RF-04 | All registers | `csr_interface.md` §2 |
-| RF-05 | ADDR | `csr_interface.md` §2.3 |
-| RF-06 | LEN | `csr_interface.md` §2.5 |
-| RF-07, RF-08 | CFG | `csr_interface.md` §2.6 |
-| RF-22 … RF-25 | STATUS | `csr_interface.md` §2.2 |
-| RF-26 … RF-30 | DATA, LEN | `csr_interface.md` §2.4, §2.5 |
-
-## 6. Acceptance criteria
-
-The specification is accepted when **all** of the following hold:
-
-### 6.1 Document-level acceptance
-
-- [ ] Every requirement in Sections 3 and 4 has a unique identifier.
-- [ ] Every functional requirement appears in the traceability matrix
-      (Section 5.1 or 5.2).
-- [ ] Every command in `flash_commands.md` has at least one RF that covers
-      it (RF-11 through RF-21).
-- [ ] Every CSR register in `csr_interface.md` appears in Section 5.2.
-- [ ] No functional requirement contradicts `flash_memory.md` or
-      `spi_protocol.md`.
-
-### 6.2 Implementation-level acceptance (for later checkpoints)
-
-These are the criteria the RTL must eventually satisfy; they are listed
-here so that the verification plan in `04_verification.md` can be written
-against them.
-
-- [ ] A testbench exercises each of the 11 commands at least once.
-- [ ] A testbench exercises the FIFO full and empty error paths
-      (RF-28, RF-29).
-- [ ] A testbench exercises the `DONE` clear-on-read behavior (RF-23).
-- [ ] A testbench exercises `CLK_DIV` at minimum and maximum values
-      (RF-08).
-- [ ] Synthesis passes on the target FPGA without warnings (RNF-01).
-- [ ] `CS`, `SCLK` and `MOSI` reset to their idle levels (RNF-12).
-
-## 7. Out-of-scope items
-
-The following are deliberately excluded from this version of the
-requirements. They may be added in a later revision but are not part of
-the current acceptance criteria.
-
-| Item | Reason |
-|---|---|
-| Dual/Quad SPI modes | Requires IO1/IO2/IO3 wiring and QE configuration |
-| Write protection bits (BP, TB, SEC, CMP) | Not used by KUBIX |
-| Block/Sector locks | Not used |
-| Erase/Program Suspend and Resume | Polling model is sufficient |
-| Power-down mode | Device stays powered |
-| JEDEC ID check at startup | Optional; can be added in a later revision |
-| DMA or burst transfer from the SoC side | The CSRs are enough for firmware-driven transfers |
-| Interrupt generation (e.g., IRQ on DONE) | Polling model only |
-
-## 8. References
-
-- Course PBL specification (top-level).
-- [`flash_memory.md`](flash_memory.md) — target device.
-- [`spi_protocol.md`](spi_protocol.md) — wire protocol.
-- [`flash_commands.md`](flash_commands.md) — per-command frames.
-- [`csr_interface.md`](csr_interface.md) — memory-mapped register map
-  (to be written in Step 5).
-- Winbond W25Q128JV datasheet, revision E.
+| **RF-13** | Expose `BUSY` (`0x0015`) during active operations and `ERR` (`0x0017`, sticky until next valid command trigger) on validation or timeout failure. | `soc_bus_interface.md` §4 |
+| **RF-14** | Detect single-cycle CPU read/write edges (`RD_EDGE` on `RX_DATA`/`RX_LAST`, `WR_EDGE` on `TX_DATA`) so multi-cycle FemtoRV32 bus cycles advance once per access. | `03_design.md` §2, §5 |
+| **RF-15** | Stream 32-bit big-endian data directly between `spi_master` (`TX_SR`/`RX_SR`) and the CPU without internal BRAM/FIFOs. | `02_architecture.md` §3 |
 
 ---
 
-*Last updated: 2026-10-XX*
-*Authors: @camahechag-bars, @jcanizalez16, @edfrancos*
+## 2. Non-Functional Requirements (`RNF`)
+
+| ID | Requirement | Source |
+|---|---|---|
+| **RNF-01** | Synthesizable **Verilog-2001** only (`iverilog -g2001 -Wall`); SystemVerilog constructs forbidden. | Engineering rules §3 |
+| **RNF-02** | Support Mode 0 `SCLK` within W25Q128JV bounds (`<= 50 MHz` `READ`, `<= 133 MHz` `FAST_READ` / `25 MHz` max at `50 MHz` `clk`). | `flash_memory.md` §7 |
+| **RNF-03** | Single clock domain (`clk`) with asynchronous active-high reset (`rst`); zero derived/gated internal clocks. | Engineering rules §3 |
+| **RNF-04** | Verified via self-checking testbenches under `iverilog` + `vvp` + `gtkwave` covering all implemented commands and error/timeout paths. | Engineering rules §3 |
+| **RNF-05** | Do not modify FemtoRV32 CPU, address decoder, or unrelated peripherals. | Engineering rules §3 |
+| **RNF-06** | Freeze CSR map (`csr_interface.md`) before starting Gate G4 RTL implementation. | Engineering rules §1 |
+| **RNF-07** | Standard 4-wire SPI only (`CS#`, `SCLK`, `MOSI`, `MISO`); Dual/Quad SPI excluded. | Engineering rules §3 |
+| **RNF-08** | Keep `CSC -> d_out` within `<= 1` combinational/mux stage (`0` extra stall states). | `02_architecture.md` §3 |
+| **RNF-09** | Exercise boundary conditions (1–4 B, multi-word, cross-page rejection, `CLK_DIV`, timeouts) in Gate G5 verification. | `04_verification.md` |
+| **RNF-10** | Partition RTL cleanly across `perip_spiflash` (wrapper), `spi_flash_ctrl` (control/MMIO), and `spi_master` (SPI engine). | `02_architecture.md` §2 |
+| **RNF-11** | Target `<= 500` FPGA LUTs (zero FIFO/BRAM inference). | `02_architecture.md` §3 |
+| **RNF-12** | Guarantee reset state `CS# = 1`, `SCLK = 0`, `MOSI = 0`, `BUSY = 0`, `ERR = 0`. | Engineering rules §3 |
+
+---
+
+## 3. Consolidated Traceability Matrix
+
+| Requirement(s) | Scope / Command | MMIO Offset(s) | Design Reference | Verification Target |
+|---|---|---|---|---|
+| `RF-01`–`RF-04`, `RF-13`–`RF-15` | SoC MMIO, edge detect, streaming | `0x0004`–`0x0030` | `02_architecture.md`; `03_design.md` | `04_verification.md` (TBD) |
+| `RF-05`–`RF-07` | Mode 0 `spi_master`, `CLK_DIV`, `CS#` hold | `0x0004` | `03_design.md` §1 | `04_verification.md` (TBD) |
+| `RF-08` | `READ (0x03)` | `0x0007`–`0x0017` | `03_design.md` §2–3 | `04_verification.md` (TBD) |
+| `RF-09` | `FAST_READ (0x0B)` | `0x0006`, `0x0008`–`0x0017` | `03_design.md` §2–3 | `04_verification.md` (TBD) |
+| `RF-10`, `RF-12` | `WRITE (0x02)` + `WREN`/`RDSR1` | `0x0005`, `0x0008`–`0x0010`, `0x0015`–`0x0017` | `03_design.md` §5 | `04_verification.md` (TBD) |
+| `RF-11`, `RF-12` | `ERASE (0x20/0xD8/0xC7)` + `WREN`/`RDSR1` | `0x0009`, `0x0015`, `0x0017`, `0x0020`–`0x0030` | `03_design.md` §4 | `04_verification.md` (TBD) |
+| `RNF-01`, `RNF-03`, `RNF-10`, `RNF-12` | Verilog-2001, single `clk`/async `rst`, module split, safe reset | — | `02_architecture.md` §2–3; `rtl_structural_schematic.svg` | Lint + reset TB (TBD) |
+| `RNF-02`, `RNF-07` | `SCLK` limits, Standard SPI only | `0x0004` | `03_design.md` §1 | `CLK_DIV` sweep TB (TBD) |
+| `RNF-04`, `RNF-09` | Self-checking TB, boundary & error coverage | All | — | `04_verification.md` (TBD) |
+| `RNF-05`, `RNF-06`, `RNF-08`, `RNF-11` | SoC untouched, CSR frozen, `CSC→d_out` depth, `<= 500` LUTs | All | `02_architecture.md` §3; `csr_interface.md` | Synthesis report (G7) |
+
+---
+
+## 4. Acceptance Criteria & Out-of-Scope Baseline
+
+- **Baseline acceptance:** Every `RF`/`RNF` maps without contradiction to [`csr_interface.md`](csr_interface.md), [`02_architecture.md`](../02_architecture.md), and [`03_design.md`](../03_design.md); all command flows (`READ`, `FAST_READ`, `WRITE`, `ERASE`) pass Gate G2/G3 before Gate G4 RTL starts.
+- **Deliberately out of scope (v1):** Dual/Quad SPI, hardware IRQ lines, DMA, protection/BP bits (`WRDI 0x04`, `RDSR2 0x35`, `WRSR 0x01` are omitted because `WREN 0x06`/`RDSR1 0x05` are hardware-automated inside `WRITE` and `ERASE` and `WEL` auto-clears upon completion), and Suspend/Resume.
+
+---
+
+[← Previous: Operation Flow](operation_flow.md) · [↑ Specification index](README.md) · [Next: CSR Interface →](csr_interface.md)
+
+*Authors: @camahechag, @jcanizalez16, @edfrancos*

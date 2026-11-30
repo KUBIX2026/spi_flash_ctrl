@@ -5,7 +5,7 @@
 This chapter establishes the technical foundation of the SPI-Flash Controller. It is organized in two parts:
 
 - **Part A (Hardware, Protocol & SoC Bus Baseline — ✅ Complete):** defines the external Flash memory device, **Channel 2** (Standard SPI Mode 0 and command frames), and **Channel 1** (FemtoRV32 SoC MMIO bus, address decoding, and address-space separation). These four documents establish both external boundaries of the controller.
-- **Part B (Operation Flows, Requirements & CSR Map — 🔄 In progress):** derives hardware/software flowcharts, formal requirements, and the consolidated CSR register map directly from the command architectures (`READ 0x03`, `FAST_READ 0x0B`, `WRITE 0x02`, and `ERASE 0x20/0xD8/0xC7` flows defined; requirements and consolidated CSR map pending).
+- **Part B (Operation Flows, Requirements & CSR Map — ✅ Complete):** derives hardware/software flowcharts, formal requirements, and the frozen CSR register map directly from the command architectures (`READ 0x03`, `FAST_READ 0x0B`, `WRITE 0x02`, and `ERASE 0x20/0xD8/0xC7`).
 
 ---
 
@@ -25,8 +25,8 @@ This chapter establishes the technical foundation of the SPI-Flash Controller. I
 | # | Document | Scope | Status |
 |---|---|---|---|
 | 5 | [operation_flow.md](operation_flow.md) | Hardware/software operation flowcharts (`READ`, `FAST_READ`, `WRITE`, `ERASE`) | ✅ Complete |
-| 6 | [requirements.md](requirements.md) | Functional and non-functional requirements + traceability matrix | ⏳ Pending revision |
-| 7 | [csr_interface.md](csr_interface.md) | Consolidated memory-mapped CSR register map and C programming model | ⏳ Pending revision |
+| 6 | [requirements.md](requirements.md) | Functional and non-functional requirements + traceability matrix | ✅ Complete |
+| 7 | [csr_interface.md](csr_interface.md) | Consolidated memory-mapped CSR register map and C programming model | ✅ Complete |
 
 ---
 
@@ -39,6 +39,8 @@ Each document builds strictly on the preceding one without duplicating its defin
 3. **[`flash_commands.md`](flash_commands.md)** — *What byte sequences travel over Channel 2?* (opcodes `0x01`–`0xD8`, command groups, frames, and waveforms).
 4. **[`soc_bus_interface.md`](soc_bus_interface.md)** — *How does Channel 1 work?* (SoC memory map, CPU bus signals, decoder/MUX selection, MMIO registers, and the 4 address spaces).
 5. **[`operation_flow.md`](operation_flow.md)** — *How do Channel 1 and Channel 2 work together in each operation?*
+6. **[`requirements.md`](requirements.md)** — *What must the controller guarantee?* (`RF`/`RNF` baseline and traceability).
+7. **[`csr_interface.md`](csr_interface.md)** — *What exactly does firmware see?* (frozen CSR map and C sequences).
 
 ---
 
@@ -78,7 +80,7 @@ All engineering diagrams are original SVGs editable in draw.io, stored under [`d
 - [x] Channel 2: Command set, frames, and waveforms (`flash_commands.md`)
 - [x] Channel 1: SoC bus interface & address spaces (`soc_bus_interface.md`)
 - [x] `READ` (`0x03`), `FAST_READ` (`0x0B`), `WRITE` (`0x02`), and `ERASE` (`0x20`/`0xD8`/`0xC7`) flowcharts (`operation_flow.md`)
-- [ ] Finalized requirements and consolidated CSR register map
+- [x] Finalized requirements and consolidated CSR register map (`requirements.md`, `csr_interface.md`)
 
 ---
 

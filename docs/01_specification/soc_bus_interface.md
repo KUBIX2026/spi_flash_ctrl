@@ -76,6 +76,7 @@ Inside the peripheral, software-visible storage and control points are implement
 
 | Offset (`addr`) | CPU Address | Name | Access (`CSC = 1`) | Flow(s) | Function |
 |---|---|---|---|---|---|
+| `0x0004` | `0x420004` | `CLK_DIV_CFG` | Write (CPU → Ctrl) | All | Set 8-bit `CLK_DIV` (`d_in[7:0]`, reset `8'd0`; `f_SCLK = f_sys / (2*(CLK_DIV+1))`; ignored when `BUSY = 1`) |
 | `0x0005` | `0x420005` | `WRITE_CMD` | Write (CPU → Ctrl) | `WRITE` | Trigger `PAGE_PROGRAM` (`WREN 0x06` → `0x02 + START_ADDR` → data → `RDSR1 0x05`) |
 | `0x0006` | `0x420006` | `FAST_READ_CMD` | Write (CPU → Ctrl) | `FAST_READ` | Trigger `FAST_READ` (`0x0B`, + 8 dummy cycles) |
 | `0x0007` | `0x420007` | `READ_CMD` | Write (CPU → Ctrl) | `READ` | Trigger `READ` (`0x03`) transaction |
@@ -93,7 +94,7 @@ Inside the peripheral, software-visible storage and control points are implement
 | `0x0021` | `0x420021` | `BLOCK_ERASE_CMD` | Write (CPU → Ctrl) | `ERASE` | Trigger 64 KB Block Erase (`WREN 0x06` → `0xD8 + START_ADDR` → `RDSR1`) |
 | `0x0030` | `0x420030` | `CHIP_ERASE_CMD` | Write (CPU → Ctrl) | `ERASE` | Trigger 16 MiB Chip Erase (`WREN 0x06` → `0xC7` → `RDSR1`) |
 
-> **Living offset registry:** This table is the single source of truth for every register offset across all operation flowcharts and will be updated incrementally as `WRITE` and `ERASE` flows are added in [`operation_flow.md`](operation_flow.md).
+> **Frozen G0/G1 offset registry:** This table is the single source of truth for every register offset across `READ`, `FAST_READ`, `WRITE`, `ERASE`, [`csr_interface.md`](csr_interface.md), [`02_architecture.md`](../02_architecture.md), and [`03_design.md`](../03_design.md).
 
 ---
 

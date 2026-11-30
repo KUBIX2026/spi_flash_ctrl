@@ -66,7 +66,7 @@ The controller bridges **two distinct communication channels**: the parallel SoC
 
 | Path                                                        | Role                                                                                                                          |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/01_specification/`](docs/01_specification/README.md) | **Chapter 01 — Specification:** target Flash device, SPI Mode 0 protocol, command set, and (next) requirements & CSR contract |
+| [`docs/01_specification/`](docs/01_specification/README.md) | **Chapter 01 — Specification:** target Flash device, SPI Mode 0 protocol, command set, operation flows, requirements & frozen CSR contract |
 | [`docs/02_architecture.md`](docs/02_architecture.md)        | **Chapter 02 — Architecture:** hardware block decomposition and datapath/control partitioning                                 |
 | [`docs/03_design.md`](docs/03_design.md)                    | **Chapter 03 — Design:** flowcharts, ASM charts, FSM, datapath details, and RTL mapping                                       |
 | [`docs/04_verification.md`](docs/04_verification.md)        | **Chapter 04 — Verification:** test plan, simulation evidence, and coverage                                                   |
@@ -114,9 +114,9 @@ make waves    # inspect waveforms in GTKWave
 | 01.3 — Flash Command Set          | [`docs/01_specification/flash_commands.md`](docs/01_specification/flash_commands.md)       | ✅ Complete             |
 | 01.4 — SoC Bus Interface          | [`docs/01_specification/soc_bus_interface.md`](docs/01_specification/soc_bus_interface.md) | ✅ Complete             |
 | 01.5 — Operation Flow (`READ` / `FAST_READ` / `WRITE` / `ERASE`) | [`docs/01_specification/operation_flow.md`](docs/01_specification/operation_flow.md) | ✅ Complete (All 4 command flows) |
-| Block Diagrams & Architecture     | [`docs/02_architecture.md`](docs/02_architecture.md)                                       | 🔄 In progress (`READ` / `FAST_READ` / `WRITE` / `ERASE` baseline; CSR audit pending) |
-| Requirements & Consolidated CSR   | `docs/01_specification/` (Part B)                                                          | ⏳ Pending G0/G1 consolidation |
-| ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | 🔄 In progress (`G3` Datapath + ASM complete for all 4 commands; RTL pending) |
+| Block Diagrams & Architecture     | [`docs/02_architecture.md`](docs/02_architecture.md)                                       | ✅ Complete (Gate G1 baseline + 3-module structural schematic) |
+| Requirements & Consolidated CSR   | [`docs/01_specification/requirements.md`](docs/01_specification/requirements.md), [`csr_interface.md`](docs/01_specification/csr_interface.md) | ✅ Complete (Gate G0/G1 frozen) |
+| ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | 🔄 In progress (`G3` Datapath + ASM complete for all 4 commands; `G4` RTL next) |
 | Functional Verification           | [`docs/04_verification.md`](docs/04_verification.md)                                 | ⏳ Pending              |
 | Firmware Driver                   | `firmware/`                                                                          | ⏳ Pending              |
 | SoC Integration & FPGA Validation | [`docs/05_integration.md`](docs/05_integration.md)                                   | ⏳ Pending              |

@@ -18,7 +18,10 @@
 
 ## 1. Purpose
 
-While [`spi_protocol.md`](spi_protocol.md) defines how individual bits move across the bus, this document defines **the exact byte sequences** for the eleven SPI NOR Flash instructions supported by the controller.
+While [`spi_protocol.md`](spi_protocol.md) defines how individual bits move across the bus, this document defines **the exact byte sequences** for the eleven SPI NOR Flash instructions in the target command set.
+
+> [!NOTE]
+> In v1, `WREN (0x06)` and `RDSR1 (0x05)` run automatically inside `WRITE` and `ERASE`; standalone `WRDI (0x04)`, `RDSR2 (0x35)`, and `WRSR (0x01)` are documented here for completeness but are not exposed as CSRs ([`requirements.md` §4](requirements.md#4-acceptance-criteria--out-of-scope-baseline)).
 
 Each instruction is specified uniformly with:
 1. **Purpose** — operational behavior of the Flash device.

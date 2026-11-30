@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 480" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#b85450"/>
+    </marker>
+    <marker id="arr-blu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6c8ebf"/>
+    </marker>
+    <style>
+      .ttl    { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr    { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .z1     { fill: none; stroke: #6c8ebf; stroke-width: 1.5; stroke-dasharray: 5 3; rx: 4; }
+      .z2     { fill: none; stroke: #82b366; stroke-width: 1.5; stroke-dasharray: 5 3; rx: 4; }
+      .z3     { fill: none; stroke: #d79b00; stroke-width: 1.5; stroke-dasharray: 5 3; rx: 4; }
+      .zhdr   { font-size: 10.2px; font-weight: bold; fill: #333333; }
+      .reg    { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.5; rx: 2; }
+      .op     { fill: #fff2cc; stroke: #d6b656; stroke-width: 1.5; rx: 2; }
+      .mux    { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.5; rx: 2; }
+      .cnt    { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.5; rx: 2; }
+      .err    { fill: #f8cecc; stroke: #b85450; stroke-width: 1.5; rx: 2; }
+      .ctrl   { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.8; rx: 2; }
+      .pin    { fill: #f5f5f5; stroke: #666666; stroke-width: 1.3; rx: 2; }
+      .blk    { fill: #333333; font-size: 9.4px; font-weight: bold; text-anchor: middle; }
+      .sub    { fill: #555555; font-size: 8.1px; text-anchor: middle; }
+      .lbl-r  { fill: #b85450; font-size: 8.3px; font-weight: bold; }
+      .lbl-b  { fill: #4a6fa5; font-size: 8.3px; font-weight: bold; }
+      .data   { fill: none; stroke: #333333; stroke-width: 1.8; }
+      .clkln  { fill: none; stroke: #6c8ebf; stroke-width: 1.4; }
+      .stln   { fill: none; stroke: #b85450; stroke-width: 1.4; }
+      .ctln   { fill: none; stroke: #6c8ebf; stroke-width: 1.3; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="445" y="22" class="ttl">3-Section Structural RTL Schematic — perip_spiflash (Single clk, Async rst, Mode 0)</text>
+
+  <!-- Global SoC Left Ports (perip_spiflash wrapper boundary) -->
+  <rect x="10" y="62" width="76" height="44" class="pin"/>
+  <text x="48" y="80" class="blk">CPU Write</text>
+  <text x="48" y="94" class="sub">CSC, addr, wr, d_in</text>
+
+  <rect x="10" y="132" width="76" height="44" class="pin"/>
+  <text x="48" y="150" class="blk">CPU Read</text>
+  <text x="48" y="164" class="sub">rd, d_out[31:0]</text>
+
+  <!-- ==================== SECTION 1: CPU MMIO (spi_flash_ctrl) ==================== -->
+  <rect x="102" y="38" width="234" height="162" class="z1"/>
+  <text x="110" y="53" class="zhdr">1. CPU MMIO Interface (spi_flash_ctrl)</text>
+
+  <rect x="112" y="62" width="102" height="44" class="op"/>
+  <text x="163" y="80" class="blk">ADDR_DEC</text>
+  <text x="163" y="94" class="sub">cfg (~BUSY) | 0x0016</text>
+
+  <rect x="224" y="62" width="100" height="44" class="reg"/>
+  <text x="274" y="80" class="blk">WR / RD_EDGE</text>
+  <text x="274" y="94" class="sub">1-clk TX/RX strobes</text>
+
+  <rect x="168" y="132" width="156" height="46" class="mux"/>
+  <text x="246" y="151" class="blk">MUX_DOUT (32b Comb.)</text>
+  <text x="246" y="166" class="sub">Gated RX_DATA | VALID_B | Stat</text>
+
+  <!-- ==================== SECTION 3: FLASH SPI RX/TX ENGINE (spi_master) ==================== -->
+  <rect x="352" y="38" width="388" height="162" class="z3"/>
+  <text x="362" y="53" class="zhdr">3. Flash SPI RX/TX Engine (spi_master)</text>
+
+  <rect x="364" y="62" width="364" height="42" class="mux"/>
+  <text x="546" y="79" class="blk">TX_SR (32b P-&gt;S) &amp; MUX_MOSI</text>
+  <text x="546" y="93" class="sub">MSB-first shift on sclk_fall | MOSI=0 in idle, dummy &amp; RX</text>
+
+  <rect x="556" y="114" width="172" height="38" class="cnt"/>
+  <text x="642" y="130" class="blk">CLK_DIV (8b) &amp; SCLK_GEN</text>
+  <text x="642" y="143" class="sub">clk_div_cfg -&gt; sclk_rise / fall</text>
+
+  <rect x="364" y="132" width="174" height="48" class="reg"/>
+  <text x="451" y="152" class="blk">RX_SR (32b S-&gt;P)</text>
+  <text x="451" y="167" class="sub">MISO @ sclk_rise -&gt; rx_dout, wip</text>
+
+  <!-- External SPI Pins -->
+  <rect x="812" y="71" width="66" height="24" class="pin"/>
+  <text x="845" y="87" class="blk">MOSI</text>
+
+  <rect x="812" y="121" width="66" height="24" class="pin"/>
+  <text x="845" y="137" class="blk">SCLK</text>
+
+  <rect x="812" y="168" width="66" height="24" class="pin"/>
+  <text x="845" y="184" class="blk">MISO</text>
+
+  <rect x="812" y="386" width="66" height="24" class="pin"/>
+  <text x="845" y="402" class="blk">CS#</text>
+
+  <!-- ==================== SECTION 2: COMMAND PROCESSING (spi_flash_ctrl) ==================== -->
+  <rect x="102" y="220" width="510" height="186" class="z2"/>
+  <text x="110" y="236" class="zhdr">2. Command Processing Datapath (spi_flash_ctrl)</text>
+
+  <rect x="114" y="248" width="114" height="44" class="reg"/>
+  <text x="171" y="266" class="blk">START / END (24b)</text>
+  <text x="171" y="280" class="sub">0x0009 / 0x0008</text>
+
+  <rect x="242" y="248" width="110" height="44" class="op"/>
+  <text x="297" y="266" class="blk">CMP_VAL_SIZE</text>
+  <text x="297" y="280" class="sub">addr_ok / wr_valid</text>
+
+  <rect x="366" y="248" width="114" height="44" class="err"/>
+  <text x="423" y="266" class="blk">ERR &amp; MODE Regs</text>
+  <text x="423" y="280" class="sub">ERR, FAST, ER, VALID_B</text>
+
+  <rect x="494" y="248" width="106" height="44" class="reg"/>
+  <text x="547" y="266" class="blk">CLK_DIV_CFG (8b)</text>
+  <text x="547" y="280" class="sub">0x0004 (rst=0)</text>
+
+  <rect x="114" y="318" width="128" height="44" class="cnt"/>
+  <text x="178" y="336" class="blk">CNT_TX / WORD / TOT</text>
+  <text x="178" y="350" class="sub">8/32/24b limits</text>
+
+  <rect x="254" y="318" width="114" height="44" class="cnt"/>
+  <text x="311" y="336" class="blk">CNT_HOLD (3b)</text>
+  <text x="311" y="350" class="sub">t_SHSL2 ≥ 50 ns</text>
+
+  <rect x="380" y="318" width="122" height="44" class="cnt"/>
+  <text x="441" y="336" class="blk">PRESC + TO_CNT</text>
+  <text x="441" y="350" class="sub">clk 1 ms (10ms..110s)</text>
+
+  <rect x="514" y="318" width="86" height="44" class="reg"/>
+  <text x="557" y="336" class="blk">CS_REG (1b)</text>
+  <text x="557" y="350" class="sub">rst=1 (CS#=1)</text>
+
+  <!-- ==================== CONTROL UNIT (FSM, spi_flash_ctrl) ==================== -->
+  <rect x="668" y="220" width="210" height="148" class="ctrl"/>
+  <text x="773" y="244" class="blk">Control Unit (ASM / FSM)</text>
+  <text x="773" y="260" class="sub">Single clk | Async rst -&gt; IDLE</text>
+  <text x="773" y="284" class="sub">Moore: BUSY, CS_N, SCLK_EN, MOSI_EN,</text>
+  <text x="773" y="297" class="sub">WORD_RDY / DATA_REQ, LAST, TO_EN</text>
+  <text x="773" y="320" class="sub">Mealy: INIT, SH_TX, CAP_RX,</text>
+  <text x="773" y="333" class="sub">NEXT_WORD, LD_TX_WORD, SET_ERR</text>
+  <text x="773" y="353" class="sub">Outputs 0 unless explicitly set</text>
+
+  <!-- ==================== INTERCONNECT BUSES ==================== -->
+  <!-- CPU I/O -->
+  <path d="M 86,84 L 112,84" class="data" marker-end="url(#arr)"/>
+  <path d="M 214,84 L 224,84" class="data" marker-end="url(#arr)"/>
+  <path d="M 168,155 L 86,155" class="data" marker-end="url(#arr)"/>
+
+  <!-- Zone 1 -> Zone 3 (0x0016 TX_DATA via WR_EDGE) & Zone 3 -> Zone 1 (RX_SR -> MUX_DOUT) -->
+  <path d="M 324,84 L 364,84" class="data" marker-end="url(#arr)"/>
+  <path d="M 364,155 L 324,155" class="data" marker-end="url(#arr)"/>
+
+  <!-- Zone 1 -> Zone 2 (d_in -> START/END & CLK_DIV_CFG) & Zone 2 -> Zone 1 (ERR/VALID_B -> MUX_DOUT) -->
+  <path d="M 136,106 L 136,248" class="data" marker-end="url(#arr)"/>
+  <path d="M 136,208 L 534,208 L 534,248" class="data" marker-end="url(#arr)"/>
+  <path d="M 388,248 L 388,214 L 298,214 L 298,178" class="data" marker-end="url(#arr)"/>
+  <path d="M 228,270 L 242,270" class="data" marker-end="url(#arr)"/>
+
+  <!-- CLK_DIV_CFG -> spi_master CLK_DIV (clean vertical hop at x=578) -->
+  <path d="M 578,248 L 578,152" class="data" marker-end="url(#arr)"/>
+
+  <!-- Zone 3 <-> Flash SPI pins -->
+  <path d="M 728,83 L 812,83" class="data" marker-end="url(#arr)"/>
+  <path d="M 728,133 L 812,133" class="data" marker-end="url(#arr)"/>
+  <path d="M 812,180 L 552,180 L 552,164 L 538,164" class="data" marker-end="url(#arr)"/>
+
+  <!-- CS_REG -> CS# -->
+  <path d="M 557,362 L 557,398 L 812,398" class="data" marker-end="url(#arr)"/>
+
+  <!-- Zone 3 <-> Control Unit -->
+  <path d="M 702,200 L 702,220" class="stln" marker-end="url(#arr-red)"/>
+  <text x="708" y="213" class="lbl-r">sclk_r/f</text>
+
+  <path d="M 776,220 L 776,104 L 728,104" class="ctln" marker-end="url(#arr-blu)"/>
+  <text x="782" y="160" class="lbl-b">SCLK_EN, SH_TX</text>
+
+  <!-- Zone 2 <-> Control Unit -->
+  <path d="M 612,262 L 668,262" class="stln" marker-end="url(#arr-red)"/>
+  <text x="640" y="256" class="lbl-r" text-anchor="middle">Flags/WIP</text>
+
+  <path d="M 668,314 L 612,314" class="ctln" marker-end="url(#arr-blu)"/>
+  <text x="640" y="308" class="lbl-b" text-anchor="middle">Ctrl</text>
+
+  <!-- Global clk & async rst Spine (ZERO Clock Gating) -->
+  <rect x="10" y="424" width="76" height="24" class="pin"/>
+  <text x="48" y="440" class="blk">clk, rst</text>
+  <path d="M 86,436 L 773,436 L 773,368" class="clkln" marker-end="url(#arr-blu)"/>
+  <path d="M 178,436 L 178,362" class="clkln" marker-end="url(#arr-blu)"/>
+  <path d="M 311,436 L 311,362" class="clkln" marker-end="url(#arr-blu)"/>
+  <path d="M 441,436 L 441,362" class="clkln" marker-end="url(#arr-blu)"/>
+  <path d="M 540,436 L 540,362" class="clkln" marker-end="url(#arr-blu)"/>
+  <text x="430" y="451" class="lbl-b" text-anchor="middle">Global single clk &amp; async rst (ZERO combinational clock gating on SCLK or FFs)</text>
+
+  <text x="445" y="470" class="ftr">perip_spiflash wrapper = Section 1+2 (spi_flash_ctrl) + Section 3 (spi_master) | Synthesizable Verilog-2001</text>
+</svg>

@@ -20,13 +20,18 @@
 
   <text x="400" y="24" class="ttl">Shared Sub-Datapath — SPI Master Mode 0 (spi_master)</text>
 
-  <!-- Row 1: CLK_DIV -> SCLK_GEN -> SCLK -->
+  <!-- Row 1: clk_div_cfg -> CLK_DIV -> SCLK_GEN -> SCLK -->
+  <rect x="24" y="64" width="106" height="32" class="pin"/>
+  <text x="77" y="84" class="blk" text-anchor="middle">clk_div_cfg[7:0]</text>
+
   <rect x="200" y="54" width="150" height="52" class="cnt"/>
   <text x="210" y="74" class="blk">CLK_DIV (8b)</text>
-  <text x="210" y="96" class="epin">CLK_DIV=0</text>
+  <text x="210" y="96" class="epin">rst=0 | ==clk_div_cfg</text>
   <text x="342" y="69" class="epin" text-anchor="end">EN</text>
   <text x="342" y="84" class="epin" text-anchor="end">CLR</text>
   <text x="342" y="99" class="epin" text-anchor="end">TC</text>
+
+  <path d="M 130,80 L 200,80" class="data" marker-end="url(#arr)"/>
 
   <rect x="410" y="54" width="150" height="52" class="reg"/>
   <text x="420" y="74" class="blk">SCLK_GEN (1b)</text>
