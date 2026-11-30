@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 470" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      .ttl   { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr   { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .reg   { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.6; rx: 2; }
+      .op    { fill: #fff2cc; stroke: #d6b656; stroke-width: 1.6; rx: 2; }
+      .mux   { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.6; rx: 2; }
+      .cnt   { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.6; rx: 2; }
+      .err   { fill: #f8cecc; stroke: #b85450; stroke-width: 1.6; rx: 2; }
+      .pin   { fill: #f5f5f5; stroke: #666666; stroke-width: 1.4; rx: 2; }
+      .blk   { fill: #333333; font-size: 10.5px; font-weight: bold; }
+      .epin  { fill: #444444; font-size: 8.5px; font-weight: bold; }
+      .wlbl  { fill: #333333; font-size: 9px; font-weight: bold; }
+      .data  { fill: none; stroke: #333333; stroke-width: 2.0; }
+      .wctl  { fill: none; stroke: #333333; stroke-width: 1.2; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="430" y="24" class="ttl">Controller Sub-Datapath — READ (0x03) &amp; FAST_READ (0x0B) (spi_flash_ctrl)</text>
+
+  <!-- Row 1: Address Registers, Mode Select, Validation, Length Calc, Read Edge, CS# -->
+  <rect x="24" y="48" width="152" height="48" class="reg"/>
+  <text x="32" y="67" class="blk">START/END (2x24b)</text>
+  <text x="32" y="86" class="epin">0x0009 / 0x0008</text>
+  <text x="168" y="64" class="epin" text-anchor="end">LD</text>
+  <text x="168" y="86" class="epin" text-anchor="end">~BUSY</text>
+
+  <rect x="24" y="110" width="152" height="46" class="reg"/>
+  <text x="32" y="129" class="blk">FAST_MODE (1b)</text>
+  <text x="32" y="147" class="epin">0: 0x03 | 1: 0x0B</text>
+  <text x="168" y="129" class="epin" text-anchor="end">LD</text>
+  <text x="168" y="147" class="epin" text-anchor="end">Q</text>
+
+  <rect x="214" y="48" width="132" height="46" class="op"/>
+  <text x="222" y="67" class="blk">CMP_ADDR (&gt;=)</text>
+  <text x="222" y="85" class="epin">END &gt;= START</text>
+
+  <rect x="214" y="110" width="132" height="46" class="op"/>
+  <text x="222" y="129" class="blk">LEN_CALC</text>
+  <text x="222" y="147" class="epin">(END-START+1)&lt;&lt;3</text>
+
+  <rect x="382" y="110" width="146" height="46" class="reg"/>
+  <text x="390" y="129" class="blk">TOTAL_BITS (28b)</text>
+  <text x="390" y="147" class="epin">rst=0</text>
+  <text x="520" y="129" class="epin" text-anchor="end">LD (INIT)</text>
+
+  <rect x="382" y="48" width="146" height="46" class="op"/>
+  <text x="390" y="67" class="blk">RD_EDGE (1b)</text>
+  <text x="390" y="85" class="epin">rd_prev -&gt; strobe</text>
+
+  <rect x="598" y="48" width="134" height="46" class="reg"/>
+  <text x="606" y="67" class="blk">CS_REG (1b)</text>
+  <text x="606" y="85" class="epin">rst=1</text>
+  <text x="724" y="67" class="epin" text-anchor="end">D=CS_N</text>
+
+  <rect x="768" y="55" width="68" height="32" class="pin"/>
+  <text x="802" y="75" class="blk" text-anchor="middle">CS#</text>
+
+  <!-- Row 2: Transaction Counters & Valid Bytes -->
+  <rect x="24" y="210" width="148" height="50" class="cnt"/>
+  <text x="32" y="229" class="blk">CNT_TX (6b)</text>
+  <text x="32" y="249" class="epin">==31 (TX) | ==7 (DUM)</text>
+  <text x="164" y="227" class="epin" text-anchor="end">INC</text>
+  <text x="164" y="249" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="196" y="210" width="144" height="50" class="cnt"/>
+  <text x="204" y="229" class="blk">CNT_WORD (6b)</text>
+  <text x="204" y="249" class="epin">== 32</text>
+  <text x="332" y="227" class="epin" text-anchor="end">INC</text>
+  <text x="332" y="249" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="368" y="210" width="132" height="50" class="reg"/>
+  <text x="376" y="229" class="blk">VALID_B (3b)</text>
+  <text x="376" y="249" class="epin">[5:3] (1..4B)</text>
+  <text x="492" y="227" class="epin" text-anchor="end">LD</text>
+
+  <rect x="530" y="210" width="148" height="50" class="cnt"/>
+  <text x="538" y="229" class="blk">CNT_RX (28b)</text>
+  <text x="538" y="249" class="epin">== TOTAL</text>
+  <text x="670" y="227" class="epin" text-anchor="end">INC</text>
+  <text x="670" y="249" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="706" y="210" width="130" height="50" class="cnt"/>
+  <text x="714" y="229" class="blk">CNT_HOLD (3b)</text>
+  <text x="714" y="249" class="epin">HOLD_CYC=3</text>
+  <text x="828" y="227" class="epin" text-anchor="end">INC</text>
+  <text x="828" y="249" class="epin" text-anchor="end">CLR</text>
+
+  <!-- Row 3: Error Register & Gated MMIO Read MUX -->
+  <rect x="24" y="314" width="136" height="48" class="err"/>
+  <text x="32" y="333" class="blk">ERR_REG (1b)</text>
+  <text x="32" y="352" class="epin">0x0017 | rst=0</text>
+  <text x="152" y="333" class="epin" text-anchor="end">SET</text>
+  <text x="152" y="352" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="236" y="310" width="296" height="56" class="mux"/>
+  <text x="246" y="331" class="blk">MUX_DOUT (32b) — Gated Read MUX</text>
+  <text x="246" y="352" class="epin">0x0010..17 | WORD_RDY / LAST gated | default: 0</text>
+  <text x="524" y="331" class="epin" text-anchor="end">SEL</text>
+
+  <rect x="616" y="322" width="112" height="32" class="pin"/>
+  <text x="672" y="342" class="blk" text-anchor="middle">d_out[31:0]</text>
+
+  <!-- Thick Primary Data Buses -->
+  <path d="M 176,65 L 214,65" class="data" marker-end="url(#arr)"/>
+  <path d="M 176,80 L 194,80 L 194,133 L 214,133" class="data" marker-end="url(#arr)"/>
+  <path d="M 346,133 L 382,133" class="data" marker-end="url(#arr)"/>
+  <path d="M 528,133 L 604,133 L 604,210" class="data" marker-end="url(#arr)"/>
+  <path d="M 732,71 L 768,71" class="data" marker-end="url(#arr)"/>
+  <path d="M 340,235 L 368,235" class="data" marker-end="url(#arr)"/>
+  <path d="M 434,260 L 434,310" class="data" marker-end="url(#arr)"/>
+  <path d="M 160,338 L 236,338" class="data" marker-end="url(#arr)"/>
+  <path d="M 532,338 L 616,338" class="data" marker-end="url(#arr)"/>
+
+  <!-- External rx_dout input from spi_master -->
+  <path d="M 296,282 L 296,310" class="data" marker-end="url(#arr)"/>
+  <text x="303" y="296" class="wlbl">rx_dout[31:0]</text>
+
+  <!-- Thin Grouped Control & Status Wires -->
+  <path d="M 346,71 L 372,71" class="wctl" marker-end="url(#arr)"/>
+  <text x="358" y="63" class="wlbl" text-anchor="middle">addr_ok</text>
+
+  <path d="M 100,156 L 100,180" class="wctl" marker-end="url(#arr)"/>
+  <text x="106" y="174" class="wlbl">fast_mode (to FSM &amp; TX_SR)</text>
+
+  <path d="M 528,71 L 566,71" class="wctl" marker-end="url(#arr)"/>
+  <text x="562" y="63" class="wlbl" text-anchor="middle">rd_data/last</text>
+
+  <path d="M 665,118 L 665,94" class="wctl" marker-end="url(#arr)"/>
+  <text x="671" y="112" class="wlbl">CS_N</text>
+
+  <path d="M 98,260 L 98,284" class="wctl" marker-end="url(#arr)"/>
+  <text x="104" y="278" class="wlbl">tx_done, dum_done</text>
+
+  <path d="M 264,260 L 264,284" class="wctl" marker-end="url(#arr)"/>
+  <text x="210" y="278" class="wlbl">word_full</text>
+
+  <path d="M 604,260 L 604,284" class="wctl" marker-end="url(#arr)"/>
+  <text x="610" y="278" class="wlbl">rx_done</text>
+
+  <path d="M 771,260 L 771,284" class="wctl" marker-end="url(#arr)"/>
+  <text x="777" y="278" class="wlbl">hold_tc</text>
+
+  <path d="M 92,390 L 92,362" class="wctl" marker-end="url(#arr)"/>
+  <text x="98" y="384" class="wlbl">SET_ERR, INIT</text>
+
+  <path d="M 384,392 L 384,366" class="wctl" marker-end="url(#arr)"/>
+  <text x="392" y="386" class="wlbl">BUSY, WORD_RDY, LAST, {CSC&amp;rd, addr[15:0]}</text>
+
+  <text x="430" y="448" class="ftr">Single-clock (clk, rst) | FAST_MODE selects 0x0B/0x03 &amp; 8 dummy cycles | CNT_TX reused for tx_done &amp; dum_done</text>
+</svg>

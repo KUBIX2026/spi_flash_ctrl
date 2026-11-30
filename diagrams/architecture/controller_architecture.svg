@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      .ttl   { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr   { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .mod   { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.8; rx: 2; }
+      .mux   { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.6; rx: 2; }
+      .ctrl  { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.8; rx: 2; }
+      .pin   { fill: #f5f5f5; stroke: #666666; stroke-width: 1.4; rx: 2; }
+      .b-ttl { fill: #333333; font-size: 11px; font-weight: bold; text-anchor: middle; }
+      .b-sub { fill: #555555; font-size: 9.5px; text-anchor: middle; }
+      .wlbl  { fill: #333333; font-size: 9.5px; font-weight: bold; }
+      .wsub  { fill: #555555; font-size: 9px; }
+      .data  { fill: none; stroke: #333333; stroke-width: 2.0; }
+      .wctl  { fill: none; stroke: #333333; stroke-width: 1.2; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="420" y="24" class="ttl">Controller Architecture — perip_spiflash Modular Decomposition (RNF-10)</text>
+
+  <!-- Channel 1: SoC MMIO Pins (Left) -->
+  <rect x="20" y="64" width="110" height="46" class="pin"/>
+  <text x="75" y="83" class="b-ttl">Channel 1 Write</text>
+  <text x="75" y="98" class="b-sub">d_in, addr, CSC, wr</text>
+
+  <rect x="20" y="138" width="110" height="46" class="pin"/>
+  <text x="75" y="157" class="b-ttl">Channel 1 Read</text>
+  <text x="75" y="172" class="b-sub">d_out[31:0]</text>
+
+  <!-- Datapath Functional Blocks (Peripheral-Wide) -->
+  <rect x="172" y="60" width="152" height="52" class="mod"/>
+  <text x="248" y="82" class="b-ttl">MMIO &amp; Config Regs</text>
+  <text x="248" y="97" class="b-sub">ADDR, CMD decode, edge</text>
+
+  <rect x="172" y="134" width="152" height="52" class="mux"/>
+  <text x="248" y="156" class="b-ttl">MUX_DOUT</text>
+  <text x="248" y="171" class="b-sub">Gated CSR readback</text>
+
+  <rect x="364" y="60" width="158" height="68" class="mod"/>
+  <text x="443" y="88" class="b-ttl">SPI Master (Shared)</text>
+  <text x="443" y="104" class="b-sub">CLK_DIV, SCLK, TX/RX SR</text>
+
+  <rect x="558" y="60" width="146" height="68" class="mod"/>
+  <text x="631" y="88" class="b-ttl">Txn Counters &amp; CS#</text>
+  <text x="631" y="104" class="b-sub">Bit/word/hold, ERR flag</text>
+
+  <!-- Channel 2: SPI Mode 0 Pins (Right) -->
+  <rect x="740" y="60" width="80" height="34" class="pin"/>
+  <text x="780" y="81" class="b-ttl">SCLK, MOSI</text>
+
+  <rect x="740" y="104" width="80" height="30" class="pin"/>
+  <text x="780" y="123" class="b-ttl">MISO</text>
+
+  <rect x="740" y="144" width="80" height="30" class="pin"/>
+  <text x="780" y="163" class="b-ttl">CS#</text>
+
+  <!-- Data Flow Arrows (Thicker Solid #333) -->
+  <path d="M 130,87 L 172,87" class="data" marker-end="url(#arr)"/>
+  <path d="M 172,161 L 130,161" class="data" marker-end="url(#arr)"/>
+  <path d="M 324,87 L 364,87" class="data" marker-end="url(#arr)"/>
+  <path d="M 443,128 L 443,156 L 324,156" class="data" marker-end="url(#arr)"/>
+  <path d="M 631,128 L 631,172 L 324,172" class="data" marker-end="url(#arr)"/>
+  <path d="M 522,77 L 538,77 L 538,44 L 722,44 L 722,77 L 740,77" class="data" marker-end="url(#arr)"/>
+  <path d="M 740,119 L 714,119 L 714,142 L 484,142 L 484,128" class="data" marker-end="url(#arr)"/>
+  <path d="M 704,94 L 722,94 L 722,159 L 740,159" class="data" marker-end="url(#arr)"/>
+
+  <!-- Control Unit (Clean 2-Line Box) -->
+  <rect x="285" y="274" width="270" height="58" class="ctrl"/>
+  <text x="420" y="298" class="b-ttl">CONTROL (spi_flash_ctrl FSM)</text>
+  <text x="420" y="315" class="b-sub">Single clk, async rst | Mode 0 sequencing</text>
+
+  <!-- Grouped Control & Status Interface -->
+  <path d="M 365,274 L 365,196" class="wctl" marker-end="url(#arr)"/>
+  <text x="355" y="228" class="wlbl" text-anchor="end">Grouped Control</text>
+  <text x="355" y="242" class="wsub" text-anchor="end">Moore enables + grouped Mealy strobes</text>
+
+  <path d="M 475,196 L 475,274" class="wctl" marker-end="url(#arr)"/>
+  <text x="485" y="228" class="wlbl">Status Flags</text>
+  <text x="485" y="242" class="wsub">MMIO strobes, comparator &amp; timing flags</text>
+
+  <text x="420" y="370" class="ftr">Single-clock peripheral boundary (clk, rst): shared spi_master reused across READ, WRITE, and ERASE operations</text>
+</svg>

@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      .ttl   { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr   { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .reg   { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.6; rx: 2; }
+      .cnt   { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.6; rx: 2; }
+      .mux   { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.6; rx: 2; }
+      .pin   { fill: #f5f5f5; stroke: #666666; stroke-width: 1.4; rx: 2; }
+      .blk   { fill: #333333; font-size: 11px; font-weight: bold; }
+      .epin  { fill: #444444; font-size: 8.5px; font-weight: bold; }
+      .wlbl  { fill: #333333; font-size: 9.5px; font-weight: bold; }
+      .data  { fill: none; stroke: #333333; stroke-width: 2.0; }
+      .wctl  { fill: none; stroke: #333333; stroke-width: 1.2; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="400" y="24" class="ttl">Shared Sub-Datapath — SPI Master Mode 0 (spi_master)</text>
+
+  <!-- Row 1: CLK_DIV -> SCLK_GEN -> SCLK -->
+  <rect x="200" y="54" width="150" height="52" class="cnt"/>
+  <text x="210" y="74" class="blk">CLK_DIV (8b)</text>
+  <text x="210" y="96" class="epin">CLK_DIV=0</text>
+  <text x="342" y="69" class="epin" text-anchor="end">EN</text>
+  <text x="342" y="84" class="epin" text-anchor="end">CLR</text>
+  <text x="342" y="99" class="epin" text-anchor="end">TC</text>
+
+  <rect x="410" y="54" width="150" height="52" class="reg"/>
+  <text x="420" y="74" class="blk">SCLK_GEN (1b)</text>
+  <text x="420" y="96" class="epin">rst=0 | CPOL=0</text>
+  <text x="552" y="70" class="epin" text-anchor="end">EN</text>
+  <text x="552" y="94" class="epin" text-anchor="end">Q</text>
+
+  <rect x="670" y="64" width="84" height="32" class="pin"/>
+  <text x="712" y="84" class="blk" text-anchor="middle">SCLK</text>
+
+  <path d="M 350,80 L 410,80" class="data" marker-end="url(#arr)"/>
+  <path d="M 560,80 L 670,80" class="data" marker-end="url(#arr)"/>
+
+  <!-- Row 2: tx_din -> TX_SR -> MUX_MOSI -> MOSI -->
+  <rect x="24" y="156" width="106" height="34" class="pin"/>
+  <text x="77" y="177" class="blk" text-anchor="middle">tx_din[31:0]</text>
+
+  <rect x="200" y="146" width="160" height="54" class="reg"/>
+  <text x="210" y="168" class="blk">TX_SR (32b)</text>
+  <text x="210" y="188" class="epin">MSB-first</text>
+  <text x="352" y="163" class="epin" text-anchor="end">LD</text>
+  <text x="352" y="178" class="epin" text-anchor="end">SH_L</text>
+  <text x="352" y="193" class="epin" text-anchor="end">MSB</text>
+
+  <rect x="425" y="146" width="135" height="54" class="mux"/>
+  <text x="435" y="168" class="blk">MUX_MOSI</text>
+  <text x="435" y="188" class="epin">0: 0 | 1: MSB</text>
+  <text x="552" y="163" class="epin" text-anchor="end">SEL</text>
+
+  <rect x="670" y="157" width="84" height="32" class="pin"/>
+  <text x="712" y="177" class="blk" text-anchor="middle">MOSI</text>
+
+  <path d="M 130,173 L 200,173" class="data" marker-end="url(#arr)"/>
+  <path d="M 360,173 L 425,173" class="data" marker-end="url(#arr)"/>
+  <path d="M 560,173 L 670,173" class="data" marker-end="url(#arr)"/>
+
+  <!-- Row 3: MISO -> RX_SR -> rx_dout -->
+  <rect x="24" y="242" width="106" height="34" class="pin"/>
+  <text x="77" y="263" class="blk" text-anchor="middle">rx_dout[31:0]</text>
+
+  <rect x="200" y="232" width="190" height="54" class="reg"/>
+  <text x="210" y="254" class="blk">RX_SR (32b)</text>
+  <text x="210" y="274" class="epin">rst=0</text>
+  <text x="382" y="249" class="epin" text-anchor="end">CAP_L</text>
+  <text x="382" y="264" class="epin" text-anchor="end">CLR</text>
+  <text x="382" y="279" class="epin" text-anchor="end">D_IN</text>
+
+  <rect x="670" y="243" width="84" height="32" class="pin"/>
+  <text x="712" y="263" class="blk" text-anchor="middle">MISO</text>
+
+  <path d="M 670,259 L 390,259" class="data" marker-end="url(#arr)"/>
+  <path d="M 200,259 L 130,259" class="data" marker-end="url(#arr)"/>
+
+  <!-- Thin Grouped Control & Status Wires -->
+  <path d="M 275,38 L 275,54" class="wctl" marker-end="url(#arr)"/>
+  <text x="282" y="48" class="wlbl">SCLK_EN, INIT, NEXT_WORD</text>
+
+  <path d="M 615,80 L 615,120" class="wctl" marker-end="url(#arr)"/>
+  <text x="622" y="114" class="wlbl">sclk_rise, sclk_fall</text>
+
+  <path d="M 280,122 L 280,146" class="wctl" marker-end="url(#arr)"/>
+  <text x="286" y="135" class="wlbl">INIT, SH_TX</text>
+
+  <path d="M 492,122 L 492,146" class="wctl" marker-end="url(#arr)"/>
+  <text x="498" y="135" class="wlbl">MOSI_EN</text>
+
+  <path d="M 295,208 L 295,232" class="wctl" marker-end="url(#arr)"/>
+  <text x="301" y="221" class="wlbl">CAP_RX, INIT, NEXT_WORD</text>
+
+  <text x="400" y="320" class="ftr">Edge-pin Camargo geometry: bold block labels + edge pins | Thick solid: data buses | Dashed: grouped control/status</text>
+</svg>

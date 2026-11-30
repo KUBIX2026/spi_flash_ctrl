@@ -2,260 +2,127 @@
 
 [← Back to Specification index](README.md) · [← Back to project README](../../README.md)
 
-## Contents
-
-1. [Purpose](#1-purpose)
-2. [Where this fits](#2-where-this-fits)
-3. [READ operation](#3-read-operation)
-4. [WRITE operation](#4-write-operation)
-5. [ERASE operation](#5-erase-operation)
-6. [The WIP polling strategy](#6-the-wip-polling-strategy)
-7. [Error paths](#7-error-paths)
-8. [Timing budget](#8-timing-budget)
-9. [References](#9-references)
+This document defines the hardware/software execution flows between the RV32I processor and the SPI-Flash Controller. Each diagram specifies the exact states, SPI Mode 0 boundaries, MMIO handshake rules, and datapath widths required before deriving the structural datapath and ASM/FSM.
 
 ---
 
-## 1. Purpose
+## 1. READ Operation (`0x03`)
 
-Previous documents described individual commands
-([`flash_commands.md`](flash_commands.md)) and the register interface
-([`csr_interface.md`](csr_interface.md)). This document describes the
-**sequences** — how firmware and RTL cooperate across more than one
-transaction to accomplish a user-level operation: reading bytes,
-writing a page, erasing a sector.
+The `READ` flow transfers an arbitrary inclusive byte range (`start_addr` through `end_addr`) from the Flash to the RV32I processor in **32-bit words**, pausing `SCLK` cleanly at `0` while keeping `CS# = 0` between words (no internal multi-byte FIFO required).
 
-Each sequence is presented as:
+![READ (0x03) hardware/software flowchart](../../diagrams/design/flow_read.svg)
 
-1. **A flowchart** (original SVG) showing every step, color-coded by who
-   performs it (firmware, RTL, or the Flash device).
-2. **Prose** explaining the intent behind each group of steps.
-3. **A reference** to the CSR registers and commands involved.
+*Figure 1 — Stage-by-stage `READ` (`0x03`) flowchart between the RV32I CPU (software) and the SPI-Flash Controller (hardware).*
 
-The three sequences covered are the only ones the KUBIX firmware needs.
-Everything else is a variation (READ vs FAST_READ, SECTOR_ERASE vs
-BLOCK_ERASE vs CHIP_ERASE, WRSR being a degenerate WRITE).
+Register offsets (`0x0007`–`0x0015`, `0x0017`) and full CPU bus addresses (`0x420007`–`0x420015`, `0x420017`) are defined in the [Master Peripheral Register Offset Table](soc_bus_interface.md#4-memory-mapped-registers--status-flags).
 
-## 2. Where this fits
+### 1.1 CPU–Controller Handshake & Access Contract
 
-    Specification documents (what)      ──►  This document (how, in sequence)
-    flash_memory.md         (device)         operation_flow.md
-    spi_protocol.md         (wire)
-    flash_commands.md       (per command)
-    csr_interface.md        (registers)
+To prevent read-timing races and deadlocks on the course combinational read bus (`perip_blink.v` convention):
 
-Downstream, `02_architecture.md` will use these sequences as the input
-for the RTL FSM design.
+- **Pre-staged combinational `d_out`:** Whenever `WORD_RDY = 1`, `0x0011` (`RX_DATA`) already drives the stable 32-bit `rx_shift_reg` onto `d_out` before the CPU reads it. Likewise, while `LAST = 1`, both `0x0013` (`VALID_BYTES`) and `0x0014` (`RX_LAST`) are combinatorially valid and stable.
+- **Single-event consume & release:** The CPU read event (`CSC = 1 && rd = 1` on `0x0011` or `0x0014`) both returns the pre-staged `d_out` in that bus cycle and triggers the synchronous state update on the clock edge:
+  - Reading `0x0011` while `WORD_RDY = 1` clears `rx_shift_reg = 0`, `word_bit_cnt = 0`, and `WORD_RDY = 0`, then resumes `SCLK`.
+  - Reading `0x0013` (`VALID_BYTES`) while `LAST = 1` is **non-destructive** and may be read zero, one, or multiple times.
+  - Reading `0x0014` (`RX_LAST`) while `LAST = 1` is the **sole closing event**: it returns the final `rx_shift_reg`, resets internal counters/registers, clears `LAST = 0` and `BUSY = 0`, and returns the controller to `IDLE`.
 
-**Color convention in the flowcharts:**
+| Bus Access Condition | Controller Behavior |
+|---|---|
+| Write to `0x0006` (`FAST_READ_CMD`) or `0x0007` (`READ_CMD`) with `end_addr < start_addr` | Rejected before asserting `CS#`: sets `STAT_ERR` (`ERR = 1`), keeps `BUSY = 0`, `CS# = 1`, `SCLK = 0`. |
+| Write to `0x0006`–`0x0009` while `BUSY = 1` | Ignored (active transaction is never corrupted). |
+| Valid write to `0x0006` or `0x0007` while `BUSY = 0` | Clears `ERR = 0`, latches `FAST_MODE` (`1` / `0`) and `BUSY = 1`, starts SPI transaction. |
+| Read of `0x0011` when `WORD_RDY = 0` or `0x0014` when `LAST = 0` | Returns `0x00000000` with **no** side effects (does not clear or reset active state). |
+| Read of `0x0010`, `0x0012`, `0x0013`, `0x0015`, `0x0017` | Non-destructive; valid at any time. |
 
-- Blue box — firmware (`mmio_*` calls)
-- Green box — RTL (controller internal actions)
-- Red box — Flash device (actions taken by the slave)
-- Yellow diamond — decision
+### 1.2 Final-Word Byte Packing Contract
 
-## 3. READ operation
+Because `rx_shift_reg` shifts left MSB-first from `0x00000000` (`{rx_shift_reg[30:0], MISO}`) and is cleared after every intermediate word read, all returned words follow **big-endian byte order**, with partial final words **right-aligned** in `[8k-1:0]` (`k = valid_bytes = word_bit_cnt >> 3`):
 
-Reading bytes from the Flash is a single transaction followed by a
-short read-out of the RX FIFO. No polling of `WIP` is required because
-reads do not modify memory.
+| `valid_bytes` (`0x0013`) | `d_out[31:24]` | `d_out[23:16]` | `d_out[15:8]` | `d_out[7:0]` |
+|---|---|---|---|---|
+| `1` (1 byte) | `0x00` | `0x00` | `0x00` | `B0` |
+| `2` (2 bytes) | `0x00` | `0x00` | `B0` | `B1` |
+| `3` (3 bytes) | `0x00` | `B0` | `B1` | `B2` |
+| `4` (4 bytes) | `B0` | `B1` | `B2` | `B3` |
 
-![READ operation flowchart](../../diagrams/design/flow_read.svg)
+### 1.3 Datapath Bit Widths & SPI Mode 0 Boundary Rules
 
-*Figure 1 — READ sequence. Firmware configures the address and length,
-starts the transaction, waits for `BUSY` to clear, checks `ERR`, and
-drains the RX FIFO through the `DATA` register.*
+| Signal / Register | Min Width | Range / Role |
+|---|---|---|
+| `start_addr_reg`, `end_addr_reg` | 24 bits | Inclusive Flash byte addresses (`0x000000`–`0xFFFFFF`) |
+| `total_bytes` | 25 bits | `end_addr_reg - start_addr_reg + 1` (covers full $2^{24}$ bytes) |
+| `total_bits`, `rx_total_bit_cnt` | 28 bits | `total_bytes << 3` (covers up to $2^{27}$ bits without overflow) |
+| `tx_shift_reg`, `rx_shift_reg` | 32 bits | `{0x03, start_addr_reg[23:0]}` TX header / 4-byte RX word |
+| `tx_bit_cnt` | 5 bits | `0..31` (checked at `31` after the 32nd bit completes) |
+| `word_bit_cnt` | 6 bits | `0..32` (post-capture count in current 32-bit word) |
+| `valid_bytes` | 3 bits | `word_bit_cnt >> 3` (`1..4` bytes) |
 
-The sequence in prose:
-
-1. **Configure.** Firmware writes `ADDR` (24 bits) and `LEN` (number of
-   bytes). Both must be written **before** `CTRL`.
-2. **Start.** Firmware writes `CTRL` with `CMD = READ` (`0`) and
-   `START = 1`. The RTL immediately begins.
-3. **RTL transaction.** The RTL asserts `CS` low, shifts the opcode
-   `03h`, shifts the 24-bit address, then captures `LEN` bytes from
-   `MISO` into the RX FIFO. It deasserts `CS` and sets `DONE`.
-4. **Wait.** Firmware polls `STATUS.BUSY` until it clears. Because the
-   FIFO is small, the RTL only clears `BUSY` when all `LEN` bytes are
-   already in the FIFO.
-5. **Check.** Firmware reads `STATUS` to check `ERR` (which clears both
-   `DONE` and `ERR`). If `ERR = 1`, return an I/O error.
-6. **Drain.** Firmware reads `DATA` `LEN` times, storing each returned
-   byte (bits `7:0`) into the destination buffer.
-
-**CSR registers used:** `ADDR`, `LEN`, `CTRL`, `STATUS`, `DATA`.
-**Commands used:** READ (`03h`).
-**Datasheet reference:** §8.2.6, Figure 14.
-
-## 4. WRITE operation
-
-Writing bytes requires **three** transactions: a `WREN`, a
-`PAGE_PROGRAM`, and a polling loop of `RDSR1` until the Flash's internal
-programming finishes.
-
-![WRITE operation flowchart](../../diagrams/design/flow_write.svg)
-
-*Figure 2 — WRITE sequence (PAGE_PROGRAM). A `WREN` enables writing;
-`PAGE_PROGRAM` sends the data; `RDSR1` polling waits until the Flash
-clears `WIP`.*
-
-The sequence in prose:
-
-1. **Enable.** Firmware sends `WREN` (`CMD = 2`). The RTL shifts `06h`,
-   deasserts `CS`, and sets `DONE`. Firmware polls `BUSY` and checks
-   `ERR`. If `ERR = 1`, abort.
-2. **Configure.** Firmware writes `ADDR` (page-aligned for best results),
-   `LEN` (`1..256`), then pushes `LEN` bytes into the TX FIFO via `DATA`.
-   If the FIFO depth is smaller than `LEN`, this loop must interleave with
-   `BUSY` checks — the current implementation uses a FIFO of at least
-   `256` bytes so the whole page can be pushed at once.
-3. **Program.** Firmware writes `CTRL` with `CMD = PAGE_PROGRAM` (`7`)
-   and `START = 1`. The RTL shifts `02h`, the 24-bit address, and the
-   `LEN` data bytes from the TX FIFO. It deasserts `CS` and sets `DONE`.
-4. **Flash internal.** The Flash starts programming its internal array.
-   `WIP` becomes `1` inside the device. `DONE` in our `STATUS` is
-   already set (the SPI transaction is over), but the operation is
-   **not** complete yet.
-5. **Poll.** Firmware enters the `RDSR1` loop: send `RDSR1` (`CMD = 4`),
-   wait `BUSY` clear, read `STATUS.WIP`. If `WIP = 1`, loop again. When
-   `WIP = 0`, the Flash has finished.
-6. **Timeout.** Firmware applies a per-command timeout (see Section 8).
-   If the loop exceeds it, return a timeout error.
-
-**CSR registers used:** `CTRL`, `STATUS`, `ADDR`, `LEN`, `DATA`.
-**Commands used:** WREN (`06h`), PAGE_PROGRAM (`02h`), RDSR1 (`05h`).
-**Datasheet reference:** §8.2.1, §8.2.4, §8.2.13.
-
-**Page-boundary note.** A `PAGE_PROGRAM` that crosses a 256-byte page
-boundary wraps around to the start of the same page (see
-`flash_memory.md` §5). Firmware must split any write that crosses a
-page boundary into two `PAGE_PROGRAM` transactions.
-
-## 5. ERASE operation
-
-Erasing requires **three** transactions, same shape as WRITE but with
-no data phase: `WREN`, then the erase command (`SECTOR_ERASE`,
-`BLOCK_ERASE` or `CHIP_ERASE`), then the `RDSR1` polling loop. The
-polling timeout is much longer because erase takes milliseconds to
-seconds.
-
-![ERASE operation flowchart](../../diagrams/design/flow_erase.svg)
-
-*Figure 3 — ERASE sequence (SECTOR_ERASE shown; BLOCK_ERASE and
-CHIP_ERASE follow the same shape). A `WREN` enables erasing; the erase
-command is issued; `RDSR1` polling waits for `WIP` to clear.*
-
-The sequence in prose:
-
-1. **Enable.** Same as WRITE — send `WREN`, wait, check `ERR`.
-2. **Configure.** Firmware writes `ADDR` with the sector- or block-aligned
-   address. `LEN` is not used by erase commands.
-3. **Erase.** Firmware writes `CTRL` with `CMD = SECTOR_ERASE (8)` or
-   `CMD = BLOCK_ERASE (9)` or `CMD = CHIP_ERASE (10)`, and `START = 1`.
-   The RTL shifts the opcode and (for sector/block) the address, then
-   deasserts `CS` and sets `DONE`.
-4. **Flash internal.** The Flash begins the erase. `WIP = 1`.
-5. **Poll.** Same `RDSR1` loop as in WRITE, but with a longer timeout
-   (see Section 8). When `WIP = 0`, the erase has finished.
-
-**CSR registers used:** `CTRL`, `STATUS`, `ADDR`.
-**Commands used:** WREN (`06h`), SECTOR_ERASE (`20h`), BLOCK_ERASE
-(`D8h`), CHIP_ERASE (`C7h`), RDSR1 (`05h`).
-**Datasheet reference:** §8.2.1, §8.2.4, §8.2.15, §8.2.17, §8.2.18.
-
-**Destructive operation warning.** `CHIP_ERASE` erases the entire memory
-array. Firmware must never call it without explicit user confirmation.
-
-## 6. The WIP polling strategy
-
-Both WRITE and ERASE depend on polling the Flash's internal `WIP` bit
-via `RDSR1`. The reason is architectural: the controller has no
-back-channel from the Flash that says "I'm done". The only way to know
-is to read `STATUS` and look at `WIP`.
-
-**Why not poll at the RTL level?** Because it would tie the controller to
-a specific timeout (which depends on which command was issued and on the
-specific Flash part) and would make the RTL less reusable. Polling in
-firmware keeps the RTL generic and lets the firmware tune its own
-timeout, retry policy, and error handling.
-
-**Why not use an interrupt?** Because the CSR does not expose one
-(see `requirements.md` §7 — interrupts are out of scope). Firmware
-polls.
-
-**Polling loop shape (in C):**
-
-    do {
-        start_cmd(CMD_RDSR1);
-        wait_busy();
-        st = read_status();      // clears DONE/ERR
-        if (st & STATUS_ERR) return -EIO;
-    } while (st & STATUS_WIP);
-
-**Polling interval.** The loop as written is a tight loop with no delay.
-At a 10 MHz `SCLK`, a single `RDSR1` transaction takes 16 clocks
-(~1.6 µs). A tight loop with no delay hits the Flash with a new status
-read every ~2 µs. This is well within the datasheet's recommendation
-(status reads are allowed at any time, even during an erase) but wastes
-CPU cycles and power. If needed, firmware can add a short delay between
-iterations; the controller does not require it.
-
-**Give the Flash a head start.** Immediately after `DONE` for the
-program/erase command, the Flash has just received the last byte and
-has not yet asserted `WIP = 1` internally. The first `RDSR1` should be
-issued after a short delay (a few hundred microseconds) to avoid
-reading `WIP = 0` before the Flash has started. The datasheet states
-that `WIP` goes high within ~200 ns of `CS` rising, so a **1 µs** delay
-is sufficient. Firmware should not skip this delay.
-
-## 7. Error paths
-
-The three sequences above share the same error-recovery policy:
-
-- **RTL-detected errors** (`STATUS.ERR = 1`): caused by firmware bug
-  (reserved `CMD`, `LEN=0` for a data command, FIFO under/overflow). Fix
-  the caller, do not retry.
-- **Flash-side errors** (`WIP` stuck at `1` beyond the timeout): the Flash
-  is unresponsive or the erase/program has failed. **Retry once**, then
-  return error. The controller cannot distinguish "Flash is dead" from
-  "Flash is just slow" — the timeout is what makes the distinction.
-- **Timeouts** (Section 8): return `-ETIMEDOUT`. Never retry a timeout
-  more than once; a hung Flash will hang the whole game.
-
-The controller itself never retries. It performs exactly one transaction
-per `CTRL.START`. All retry logic lives in firmware.
-
-## 8. Timing budget
-
-Firmware must size its timeouts based on the reference device's worst-case
-timings from `flash_memory.md` §7:
-
-| Operation | Typical | Max | Recommended firmware timeout |
-|---|---|---|---|
-| PAGE_PROGRAM | 0.7 ms | 3 ms | 10 ms |
-| SECTOR_ERASE (4 KB) | 45 ms | 400 ms | 1 s |
-| BLOCK_ERASE (64 KB) | 150 ms | 2000 ms | 5 s |
-| CHIP_ERASE | 20 s | 100 s | 120 s |
-
-The controller does not enforce these timeouts. They are the firmware's
-responsibility because only firmware knows which command it issued and
-how long it can afford to wait.
-
-**Bring-up recommendation.** Start with the maximum timeout values and
-reduce them as the system is validated. During early bring-up it is
-better to wait too long than to abort a correct operation.
-
-## 9. References
-
-- [`flash_commands.md`](flash_commands.md) — per-command frames.
-- [`csr_interface.md`](csr_interface.md) — registers used by every step.
-- [`flash_memory.md`](flash_memory.md) §7 — timing used to size timeouts.
-- [`requirements.md`](requirements.md) — RFs that these sequences satisfy
-  (RF-11 to RF-21).
-- Winbond W25Q128JV datasheet, §8.2.4 (`RDSR1`), §8.2.13
-  (`PAGE_PROGRAM`), §8.2.15–§8.2.18 (`SECTOR`/`BLOCK`/`CHIP_ERASE`).
+- **Unified 32-bit TX loop & `0..31` boundary:** Concatenating `{0x03, start_addr_reg[23:0]}` transmits opcode + 24-bit address MSB-first across 32 `SCLK` cycles. Evaluating `tx_bit_cnt == 31` after the 32nd bit completes prevents Verilog non-blocking off-by-one errors.
+- **Post-capture RX evaluation:** `rx_shift_reg`, `word_bit_cnt`, and `rx_total_bit_cnt` are updated on each `SCLK` rising edge (Mode 0, `CPOL = 0`, `CPHA = 0`); end-of-transfer and `word_bit_cnt == 32` comparisons include the newly sampled bit.
+- **Safe `SCLK` pause & `CS#` deselect sequence:** In Branch A, the FSM waits for the trailing falling edge (`SCLK = 0`) before pausing `SCLK` while keeping `CS# = 0` (so no half-pulse glitches occur). In Branch B, it waits for the trailing falling edge (`SCLK = 0`), stops `SCLK`, deasserts `CS# = 1` (maintaining $t_{SHSL2} \ge 50\text{ ns}$ before the next command), and then asserts `LAST = 1`.
 
 ---
 
-*Last updated: 2026-10-XX*
-*Authors: @camahechag-bars, @jcanizalez16, @edfrancos*
+## 2. FAST_READ Operation (`0x0B`)
+
+The `FAST_READ` flow extends [`READ (0x03)`](#1-read-operation-0x03) by adding an explicit **8-cycle dummy wait phase** between the 24-bit Flash address and the first received data bit, permitting higher `SCLK` frequencies up to the W25Q128JV `133 MHz` limit (`RNF-02`; `25 MHz` at `CLK_DIV = 0`, `50 MHz` `clk`).
+
+![FAST_READ (0x0B) hardware/software flowchart](../../diagrams/design/flow_fast_read.svg)
+
+*Figure 2 — Stage-by-stage `FAST_READ` (`0x0B`) flowchart showing explicit TX, 8-cycle Dummy, and RX phases.*
+
+`FAST_READ` reuses the exact **CPU–Controller Handshake & Access Contract (`§1.1`)**, **Final-Word Byte Packing Contract (`§1.2`)**, and **Datapath Bit Widths & Mode 0 Boundaries (`§1.3`)**, with four specific extensions:
+
+- **Trigger offset & opcode (`0x0006`):** Writing `0x0006` (`FAST_READ_CMD`) while `BUSY = 0` selects opcode `0x0B` (`{0x0B, start_addr_reg[23:0]}`) and sets `FAST_MODE = 1`.
+- **40-clock serial header (TX + Dummy):** After shifting 32 bits (`0x0B` + `start_addr_reg`) MSB-first, the controller executes **8 deterministic dummy clocks** (`dum_cnt = 0..7`) before starting reception.
+- **Deterministic dummy line state:** During the 8 dummy clocks, hardware holds `CS# = 0`, toggles `SCLK`, forces **`MOSI = 0`**, and **ignores `MISO`** (`rx_shift_reg = 0`, `word_bit_cnt = 0`, and `rx_total_bit_cnt = 0` remain untouched).
+- **Exact Dummy → RX handoff:** The Flash launches `DataByte0[7]` on `MISO` within $t_{CLQV} \le 6\text{ ns}$ after the **40th `SCLK ↓`**; the controller samples that first valid data bit on the next `SCLK ↑` (`rx_total_bit_cnt` advances `0 → 1`).
+
+---
+
+## 3. WRITE Operation (`0x02`)
+
+The `WRITE` flow automates pre-command 256-byte page boundary validation, write enable (`WREN 0x06`), big-endian payload streaming under `PAGE_PROGRAM (0x02)` with safe 32-bit `SCLK = 0` flow control, and continuous `RDSR1 (0x05)` `WIP` polling guarded by a `10 ms` system-clock timeout ([`flash_memory.md`](flash_memory.md#7-ac-timing-parameters)).
+
+![WRITE (PAGE_PROGRAM 0x02) hardware/software flowchart](../../diagrams/design/flow_write.svg)
+
+*Figure 3 — Multi-transaction `WRITE` (`0x02`) flowchart covering page validation, `WREN`, `PAGE_PROGRAM` word handshake (`0x0010` / `0x0016`), and continuous `RDSR1` polling.*
+
+### 3.1 Page Validation, Word Handshake & Byte Packing Contracts
+
+- **Pre-`WREN` page-boundary & range guard:** Before asserting `CS# = 0` for `WREN (0x06)`, hardware checks `wr_valid = (end_addr >= start_addr) & (start_addr[23:8] == end_addr[23:8])`. This guarantees `1 <= total_bytes <= 256` (`total_bits = total_bytes << 3` in `8..2048`) and prevents W25Q128JV 256-byte page wrap-around. Invalid requests latch **`ERR = 1` (`0x0017`)**, keep `BUSY = 0`, `CS# = 1`, `SCLK = 0`, and return immediately to `IDLE` without issuing `WREN`.
+- **Dual-mode `0x0010` (`DATA_REQ`) & atomic `0x0016` (`TX_DATA`) handshake:** After shifting the 32-bit header `{0x02, start_addr[23:0]}`, hardware pauses `SCLK = 0` with `CS# = 0` and asserts **`DATA_REQ = 1` (`0x0010`)**. Firmware polls `0x0010` (for `DATA_REQ == 1`, using `BUSY == 0` at `0x0015` for end-of-operation and `0x0017` for timeout error), then writes the next 32-bit word to **`TX_DATA` (`0x0016`)**. A single-cycle write-edge detector (`wr_tx_data`) atomically captures `d_in[31:0]` into `TX_SR`, clears `DATA_REQ = 0`, and waits `1 clk` (`20 ns >= t_DVCH`) before resuming `SCLK`.
+- **Big-endian word layout & partial final word:** Each `TX_DATA` word is shifted MSB-first (`[31:24]` = first byte at current address, `[23:16]`, `[15:8]`, `[7:0]`). When a transfer is not a multiple of 4 bytes (`k in {1, 2, 3}` trailing bytes), firmware packs those `k` bytes in the upper MSBs `[31 : 32 - 8k]` (zero-padded lower bytes are never clocked because `all_tx_done = ((tx_total_cnt + 1) == total_bits)` terminates `SCLK` cleanly on the exact final byte).
+- **Preconditions & continuous `RDSR1` polling:** Firmware must supply an already erased page (`0xFF`) in an unprotected Flash region (`WEL` is enabled automatically by `WREN 0x06`, `t_SHSL2 >= 50 ns`). After the last payload bit (`CS# = 1 >= 50 ns`), hardware issues `RDSR1 (0x05)` once and continuously polls `WIP = rx_shift_reg[0]` every 8th `SCLK ↓` under `TIMEOUT_LIM_PP = 10 ms` ($t_{PP\text{ max}} = 3\text{ ms}$). If timeout triggers, the controller cleanly raises `CS# = 1`, sets `ERR = 1`, and clears `BUSY = 0` (noting that the Flash internal page-program cycle may still be active until $t_{PP}$ finishes).
+
+---
+
+## 4. ERASE Operations (`0x20` / `0xD8` / `0xC7`)
+
+The `ERASE` flow automates Flash write enable (`WREN 0x06`), command/address dispatch (`SECTOR_ERASE 0x20`, `BLOCK_ERASE 0xD8`, or `CHIP_ERASE 0xC7`), and continuous status-register polling (`RDSR1 0x05`) under a system-clock timeout guard derived from W25Q128JV maximum specifications ([`flash_memory.md`](flash_memory.md#7-ac-timing-parameters)).
+
+![ERASE hardware/software flowchart](../../diagrams/design/flow_erase.svg)
+
+*Figure 4 — Multi-transaction `ERASE` (`0x20` / `0xD8` / `0xC7`) flowchart spanning `WREN`, command issue, and continuous `RDSR1` `WIP` polling with system-clock timeout.*
+
+### 4.1 Erase Command Variants & Timeout Parameters
+
+| Offset | Trigger Name | SPI Opcode | Address Frame | W25Q128JV $t_{\text{max}}$ | Controller Timeout Limit |
+|---|---|---|---|---|---|
+| `0x0020` | `SECTOR_ERASE_CMD` | `0x20` (4 KB) | `START_ADDR[23:0]` (32b total) | $t_{SE} = 400\text{ ms}$ | `500 ms` (`TIMEOUT_LIM_SE`) |
+| `0x0021` | `BLOCK_ERASE_CMD` | `0xD8` (64 KB) | `START_ADDR[23:0]` (32b total) | $t_{BE} = 2{,}000\text{ ms}$ | `2,500 ms` (`TIMEOUT_LIM_BE`) |
+| `0x0030` | `CHIP_ERASE_CMD` | `0xC7` (16 MiB) | None (`8b` total) | $t_{CE} = 100\text{ s}$ | `110,000 ms` (`TIMEOUT_LIM_CE`) |
+
+### 4.2 Protocol, Timing & Error Rules
+
+- **Software address alignment precondition:** Per [`flash_memory.md`](flash_memory.md#5-address-decomposition), firmware must supply 4 KB-aligned addresses (`start_addr[11:0] == 0`) for Sector Erase and 64 KB-aligned addresses (`start_addr[15:0] == 0`) for Block Erase (`Chip Erase` ignores `START_ADDR`).
+- **Three separate SPI frames (`t_SHSL2 >= 50 ns`):** Hardware runs (1) `WREN (0x06)` (`8` clocks), raises `CS# = 1` (`>= 50 ns`) so the Flash sets `WEL = 1`, (2) the Erase instruction (`8` or `32` clocks), raises `CS# = 1` (`>= 50 ns`) to start the internal erase cycle (`WIP = 1`), and (3) `RDSR1 (0x05)`.
+- **Continuous `RDSR1 (0x05)` polling:** Hardware transmits `0x05` once (`8` clocks), then keeps `CS# = 0` and `MOSI = 0` while clocking repeated 8-bit Status Register 1 reads. After each complete byte (`word_bit_cnt == 8` on `SCLK ↓`), hardware inspects **`WIP = rx_shift_reg[0]`** (the 8th captured MSB-first bit).
+- **System-clock-driven timeout:** A `1 ms` prescaler driven by `clk` (independent of `SCLK` frequency) increments `timeout_cnt` continuously from the `CS# ↑` edge exiting the Erase command through `RDSR1` polling.
+- **`STAT_ERR` & completion behavior:** `WIP == 0` terminates `RDSR1` (`SCLK = 0`, `CS# = 1`), clears `BUSY = 0`, and returns to `IDLE` with `ERR = 0`. Reaching `timeout_cnt >= timeout_limit` while `WIP == 1` terminates `RDSR1` cleanly (`SCLK = 0`, `CS# = 1`), latches **`ERR = 1` (`0x0017`)**, clears `BUSY = 0`, and preserves `ERR` until cleared by the next valid command trigger.
+
+---
+
+[← Previous: SoC Bus Interface](soc_bus_interface.md) · [↑ Specification index](README.md) · [Next: 02 — Architecture →](../02_architecture.md)
+
+*Authors: @camahechag, @jcanizalez16, @edfrancos*

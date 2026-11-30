@@ -1,159 +1,126 @@
 # SPI-Flash Controller Peripheral — FemtoRV32 SoC
 
-**Project:** FPGA Retro Video Game Console
+**Project:** FPGA Retro Video Game Console (KUBIX)  
 **Course:** Digital Design I — 2026-2
-**Institution:** Universidad Nacional de Colombia — Sede Bogotá
-**Faculty:** Ingeniería — Departamento de Ingeniería Eléctrica y Electrónica
-**Course Upstream Repository:** [digital_UN (Prof. Carlos Camargo)](https://github.com/cicamargoba/digital_UN)
+**Institution:** Universidad Nacional de Colombia — Sede Bogotá  
+**Faculty:** Ingeniería — Departamento de Ingeniería Eléctrica y Electrónica  
+**Course Upstream Repository:** [digital_UN (`2026_1`)](https://github.com/cicamargoba/digital_UN/tree/main/2026_1)
 
 ## Development Team
 
 - Jhon Dairon Canizalez Arias — [@jcanizalez16](https://github.com/jcanizalez16)
 - Edwin Franco Sánchez — [@edfrancos](https://github.com/edfrancos)
-- Carlos Alfonso Mahecha Gonzalez — [camahechag](https://github.com/camahechag)
-
-## Quick Start
-
-    git clone git@github.com:KUBIX2026/spi_flash_ctrl.git
-    cd spi_flash_ctrl
-    cd rtl
-    make sim      # compile with iverilog and run the testbench
-    make waves    # open GTKWave with the .gtkw file
-
-> Requires `iverilog` and `gtkwave`. The `rtl/` directory is
-> self-contained: it does not need the rest of the repository to
-> simulate.
-
-## 1. Project Overview
-
-This repository contains the design, implementation, verification and
-integration of the SPI-Flash Controller, a memory-mapped peripheral
-that interfaces the FemtoRV32-based SoC with an external SPI NOR Flash
-memory.
-
-The controller implements the communication required to access the
-Flash device through the Serial Peripheral Interface (SPI) and exposes
-this functionality to the processor through a memory-mapped interface.
-
-From the system perspective, the controller is an intermediate layer
-between two different interfaces:
-
-![System overview](diagrams/architecture/system_overview.svg)
-
-*Figure 1 — The controller sits between the memory-mapped SoC and the
-SPI slave.*
-
-The project follows the course methodology — **flowchart → ASM → RTL →
-hardware** — and each stage produces the artifact that is the input to
-the next one:
-
-![Methodology](diagrams/architecture/methodology.svg)
-
-*Figure 2 — Top-down methodology. The six chapters under `docs/` mirror
-the eight stages in the diagram.*
-
-The repository therefore documents both the final implementation and
-the engineering process used to obtain and verify it.
-
-## 2. Scope
-
-The scope of this project is the complete implementation of the
-digital interface between the FemtoRV32-based SoC and the external SPI
-Flash memory assigned to the project.
-
-The scope of the design includes:
-
-- specification of the interface between the processor and the
-  peripheral;
-- specification of the SPI Flash communication protocol required by
-  the project;
-- definition of the controller architecture;
-- design of the control unit and datapath;
-- definition of the memory-mapped registers used by the processor;
-- implementation of the controller in synthesizable RTL;
-- development of a simulation environment for functional verification;
-- development of the corresponding firmware interface;
-- integration with the SoC;
-- validation of the peripheral on the FPGA hardware.
-
-The FemtoRV32 processor is treated as a black-box component. Its
-internal implementation is therefore outside the scope of this project;
-the controller is designed according to the interfaces and system-level
-requirements established by the course project.
-
-The detailed requirements, architectural decisions, register
-definitions, SPI transactions, RTL implementation and verification
-procedures are developed in the subsequent sections of this
-documentation.
-
-## 3. Memory-Mapped Interface
-
-| Attribute | Value |
-|---|---|
-| Base address | `0x420000` |
-| Range | `0x420000 – 0x42FFFF` |
-| Select (`cs`) | `cs[?]` — index to be confirmed with the integration team |
-| Port contract | `d_in, cs, addr, rd, wr, d_out` |
-| Data width | 32 bits |
-| Clock domain | Single `clk`, async reset `rst` |
-
-The full register map (six registers: `CTRL`, `STATUS`, `ADDR`, `DATA`,
-`LEN`, `CFG`) is documented in
-[`docs/01_specification/csr_interface.md`](docs/01_specification/csr_interface.md).
-
-## 4. Documentation
-
-Each documentation stage establishes the artifacts and decisions
-required by the subsequent design stage. The initial stages establish
-*what* the peripheral must do; subsequent chapters describe *how* those
-requirements are transformed into an implementable architecture and
-verified through simulation and hardware.
-
-| Stage | Purpose |
-|---|---|
-| [01 — Specification](docs/01_specification/README.md) | Define what the peripheral must do |
-| [02 — Architecture](docs/02_architecture.md) | Define how the required functionality is decomposed |
-| [03 — Design](docs/03_design.md) | Transform the architecture into ASM, FSM, datapath and RTL |
-| [04 — Verification](docs/04_verification.md) | Define and demonstrate how the design is verified |
-| [05 — Integration](docs/05_integration.md) | Integrate the peripheral into the SoC and validate it on hardware |
-
-Additional repository directories contain the implementation
-artifacts:
-
-| Directory | Contents |
-|---|---|
-| `rtl/` | Synthesizable RTL and RTL testbenches (`Makefile`, `waves/`) |
-| `firmware/` | C driver (`driver/`), tests (`tests/`) and examples (`examples/`) |
-| `diagrams/` | Own engineering diagrams (`architecture/`, `design/`, `protocol/`) |
-| `references/spi_flash/` | Datasheet extracts (not own diagrams) — READ/WRITE/FAST_READ/RDSR waveforms |
-| `planificacion/` | Project planning and task tracking |
-| `docs/` | Book-style specification chapters 01–05 |
-
-## 5. Planning & Tracking
-
-| Item | Link |
-|---|---|
-| GitHub Organization | [KUBIX2026](https://github.com/KUBIX2026) |
-| Team repository | [spi_flash_ctrl](https://github.com/KUBIX2026/spi_flash_ctrl) |
-| Team planning & conventions | [`planificacion/README.md`](planificacion/README.md) |
-| Issue template (shared repo) | [`tarea.yml`](https://github.com/cicamargoba/digital_UN/tree/main/template/.github/ISSUE_TEMPLATE) |
-| Evaluation rubric | [`rubrica_evaluacion_proyecto.md`](https://github.com/cicamargoba/digital_UN/blob/main/rubrica_evaluacion_proyecto.md) |
-
-## 6. Development Status
-
-| Stage | Status | Target date |
-|---|---|---|
-| Requirements | ✅ Complete | 2026-10-XX |
-| SPI Flash specification | ✅ Complete | 2026-10-XX |
-| CSR specification | ✅ Complete | 2026-10-XX |
-| Architecture | ⏳ Pending | 2026-11-XX |
-| ASM | ⏳ Pending | 2026-11-XX |
-| RTL | ⏳ Pending | 2026-11-XX |
-| Verification | ⏳ Pending | 2026-11-XX |
-| Firmware | ⏳ Pending | 2026-11-XX |
-| SoC integration | ⏳ Pending | 2026-12-XX |
-| FPGA validation | ⏳ Pending | 2026-12-XX |
+- Carlos Alfonso Mahecha González — [@camahechag](https://github.com/camahechag)
 
 ---
 
-*Last updated: 2026-10-XX*
+## 1. Project Overview
+
+This repository contains the specification, hardware architecture, RTL implementation, verification environment, and SoC integration artifacts for the **SPI-Flash Controller** — a memory-mapped peripheral connecting the course's FemtoRV32 SoC to an external SPI NOR Flash memory.
+
+In the KUBIX console platform, the external Flash provides non-volatile storage for game assets (sprites, level data, and read-only media). The controller bridges the processor's 32-bit memory-mapped CSR bus and the 4-wire Standard SPI physical interface:
+
+![System overview](diagrams/architecture/system_overview.svg)
+
+_Figure 1 — System-level role of the SPI-Flash Controller between the FemtoRV32 SoC bus and the external SPI NOR Flash._
+
+The project follows the course's top-down engineering methodology (**flowchart → ASM → RTL → hardware**), where each stage produces verified engineering artifacts consumed by the next:
+
+![Methodology](diagrams/architecture/methodology.svg)
+
+_Figure 2 — Project methodology. The five chapters under `docs/` map directly to these design stages._
+
+---
+
+## 2. Scope
+
+The FemtoRV32 core, address decoder, and shared bus multiplexer are provided by the course as black-box components and must not be modified. The scope of this team's deliverable covers:
+
+- **Device & protocol baseline:** target SPI NOR Flash characteristics, Standard SPI Mode 0 timing, and supported command set.
+- **Hardware architecture & control design:** block diagrams, command datapaths, ASM charts, and FSM specification.
+- **Controller interface & requirements:** formal requirements and memory-mapped CSR contract derived directly from the hardware blocks.
+- **Synthesizable RTL:** Verilog-2001 implementation compliant with the course peripheral port contract.
+- **Functional verification:** automated, self-checking testbenches (`iverilog` / `gtkwave`).
+- **Firmware & integration:** C driver routines, integration into `cores/spi_flash/` of the shared SoC repository, and on-FPGA hardware validation.
+
+---
+
+## 3. Course SoC Interface Contract
+
+The shared SoC memory map and bus interconnect (`diagrama_soc_digital1_v3.svg` in the upstream course repository) fix the external boundary of this peripheral:
+
+| Attribute               | Course Assignment                                                   |
+| ----------------------- | ------------------------------------------------------------------- |
+| Base address            | `0x420000`                                                          |
+| Address window          | `0x420000 – 0x42FFFF` (64 KB)                                       |
+| Decoder chip select     | `cs3` (referred to as `CSC` in controller flows)                          |
+| Bus port contract       | `clk`, `rst`, `d_in[31:0]`, `CSC` (`cs`), `addr`, `rd`, `wr`, `d_out[31:0]` |
+| External SPI interface  | 4-wire Standard SPI (`SCLK`, `MOSI`, `MISO`, `CS#`), Mode 0               |
+| Integration target file | `cores/spi_flash/perip_spiflash.v`                                  |
+
+The controller bridges **two distinct communication channels**: the parallel SoC memory-mapped bus (`Channel 1`) and the 4-wire serial SPI bus (`Channel 2`). The complete SoC memory map, decoder/MUX routing, and four address spaces are detailed in [`docs/01_specification/soc_bus_interface.md`](docs/01_specification/soc_bus_interface.md).
+
+---
+
+## 4. Repository Structure & Documentation
+
+| Path                                                        | Role                                                                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/01_specification/`](docs/01_specification/README.md) | **Chapter 01 — Specification:** target Flash device, SPI Mode 0 protocol, command set, and (next) requirements & CSR contract |
+| [`docs/02_architecture.md`](docs/02_architecture.md)        | **Chapter 02 — Architecture:** hardware block decomposition and datapath/control partitioning                                 |
+| [`docs/03_design.md`](docs/03_design.md)                    | **Chapter 03 — Design:** flowcharts, ASM charts, FSM, datapath details, and RTL mapping                                       |
+| [`docs/04_verification.md`](docs/04_verification.md)        | **Chapter 04 — Verification:** test plan, simulation evidence, and coverage                                                   |
+| [`docs/05_integration.md`](docs/05_integration.md)          | **Chapter 05 — Integration:** SoC bus integration and FPGA hardware validation                                                |
+| `diagrams/`                                                 | Original engineering SVG diagrams (`architecture/`, `design/`, `protocol/`)                                                   |
+| `references/spi_flash/`                                     | Manufacturer datasheet excerpts used for waveform cross-checking                                                              |
+| `rtl/`                                                      | Synthesizable Verilog RTL, testbenches, GTKWave configs, and `Makefile`                                                       |
+| `firmware/`                                                 | C driver (`driver/`), standalone tests (`tests/`), and usage examples (`examples/`)                                           |
+| [`planificacion/README.md`](planificacion/README.md)        | Team Git workflow, issue conventions, and milestone tracking                                                                  |
+
+---
+
+## 5. Quick Start (Simulation)
+
+```bash
+git clone git@github.com:KUBIX2026/spi_flash_ctrl.git
+cd spi_flash_ctrl/rtl
+make sim      # compile with iverilog and run the self-checking testbench
+make waves    # inspect waveforms in GTKWave
+```
+
+> **Toolchain requirements:** `iverilog` and `gtkwave`. Once RTL development begins, `rtl/` will remain self-contained so the core can be simulated independently before SoC integration.
+
+---
+
+## 6. Planning & Course References
+
+| Resource                       | Link                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| GitHub Organization            | [KUBIX2026](https://github.com/KUBIX2026)                                                                              |
+| Team Repository                | [KUBIX2026/spi_flash_ctrl](https://github.com/KUBIX2026/spi_flash_ctrl)                                                |
+| Team Workflow & Plan           | [`planificacion/README.md`](planificacion/README.md)                                                                   |
+| Course Project Spec (`2026_1`) | [`2026_1/README.md`](https://github.com/cicamargoba/digital_UN/blob/main/2026_1/README.md)                             |
+| Shared Issue Template          | [`tarea.yml`](https://github.com/cicamargoba/digital_UN/blob/main/2026_1/template/.github/ISSUE_TEMPLATE/tarea.yml)    |
+| Evaluation Rubric              | [`rubrica_evaluacion_proyecto.md`](https://github.com/cicamargoba/digital_UN/blob/main/rubrica_evaluacion_proyecto.md) |
+
+---
+
+## 7. Development Status
+
+| Stage                             | Artifact                                                                             | Status                  |
+| --------------------------------- | ------------------------------------------------------------------------------------ | ----------------------- |
+| 01.1 — Target Flash Device        | [`docs/01_specification/flash_memory.md`](docs/01_specification/flash_memory.md)     | ✅ Complete             |
+| 01.2 — SPI Protocol               | [`docs/01_specification/spi_protocol.md`](docs/01_specification/spi_protocol.md)     | ✅ Complete             |
+| 01.3 — Flash Command Set          | [`docs/01_specification/flash_commands.md`](docs/01_specification/flash_commands.md)       | ✅ Complete             |
+| 01.4 — SoC Bus Interface          | [`docs/01_specification/soc_bus_interface.md`](docs/01_specification/soc_bus_interface.md) | ✅ Complete             |
+| 01.5 — Operation Flow (`READ` / `FAST_READ` / `WRITE` / `ERASE`) | [`docs/01_specification/operation_flow.md`](docs/01_specification/operation_flow.md) | ✅ Complete (All 4 command flows) |
+| Block Diagrams & Architecture     | [`docs/02_architecture.md`](docs/02_architecture.md)                                       | 🔄 In progress (`READ` / `FAST_READ` / `WRITE` / `ERASE` baseline; CSR audit pending) |
+| Requirements & Consolidated CSR   | `docs/01_specification/` (Part B)                                                          | ⏳ Pending G0/G1 consolidation |
+| ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | 🔄 In progress (`G3` Datapath + ASM complete for all 4 commands; RTL pending) |
+| Functional Verification           | [`docs/04_verification.md`](docs/04_verification.md)                                 | ⏳ Pending              |
+| Firmware Driver                   | `firmware/`                                                                          | ⏳ Pending              |
+| SoC Integration & FPGA Validation | [`docs/05_integration.md`](docs/05_integration.md)                                   | ⏳ Pending              |
+
+---
+
+[Next: 01 — Specification →](docs/01_specification/README.md)

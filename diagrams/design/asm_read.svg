@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 640" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      .ttl    { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr    { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .st-rst { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.8; }
+      .st-ctl { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.8; }
+      .st-act { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.8; }
+      .st-rdy { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.8; }
+      .sname  { fill: #333333; font-size: 10px; font-weight: bold; text-anchor: middle; }
+      .scode  { fill: #555555; font-size: 8.8px; font-weight: bold; text-anchor: middle; }
+      .smoore { fill: #333333; font-size: 8.8px; text-anchor: middle; }
+      .tlbl   { fill: #333333; font-size: 8.8px; font-weight: bold; }
+      .wire   { fill: none; stroke: #333333; stroke-width: 1.5; }
+      .rstw   { fill: none; stroke: #333333; stroke-width: 1.4; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="445" y="24" class="ttl">READ (0x03) &amp; FAST_READ (0x0B) — Control Unit Circular FSM (9 States, Mode 0)</text>
+
+  <!-- rst = 1 entry -->
+  <text x="115" y="48" class="tlbl" text-anchor="middle">rst = 1</text>
+  <path d="M 115,52 L 115,77" class="rstw" marker-end="url(#arr)"/>
+
+  <!-- ==================== ROW 1 CIRCLES (cy = 125, r = 48) ==================== -->
+  <!-- 0000 S_IDLE -->
+  <circle cx="115" cy="125" r="48" class="st-rst"/>
+  <text x="115" y="112" class="sname">S_IDLE</text>
+  <text x="115" y="124" class="scode">(0000)</text>
+  <text x="115" y="140" class="smoore">CS_N=1</text>
+
+  <!-- 0001 S_VALIDATE -->
+  <circle cx="315" cy="125" r="48" class="st-ctl"/>
+  <text x="315" y="110" class="sname">S_VALIDATE</text>
+  <text x="315" y="122" class="scode">(0001)</text>
+  <text x="315" y="138" class="smoore">BUSY=1</text>
+  <text x="315" y="149" class="smoore">CS_N=1</text>
+
+  <!-- 0010 S_CS_ASSERT -->
+  <circle cx="515" cy="125" r="48" class="st-ctl"/>
+  <text x="515" y="110" class="sname">S_CS_ASSERT</text>
+  <text x="515" y="122" class="scode">(0010)</text>
+  <text x="515" y="138" class="smoore">BUSY=1</text>
+  <text x="515" y="149" class="smoore">MOSI_EN=1</text>
+
+  <!-- 0011 S_TX_CMD_ADDR -->
+  <circle cx="715" cy="125" r="48" class="st-act"/>
+  <text x="715" y="106" class="sname">S_TX_CMD</text>
+  <text x="715" y="118" class="scode">(0011)</text>
+  <text x="715" y="133" class="smoore">BUSY=1</text>
+  <text x="715" y="144" class="smoore">SCLK_EN=1</text>
+  <text x="715" y="155" class="smoore">MOSI_EN=1</text>
+
+  <!-- ==================== RIGHT COLUMN: 0100 S_DUMMY (cy = 300, r = 48) ==================== -->
+  <circle cx="715" cy="300" r="48" class="st-ctl"/>
+  <text x="715" y="285" class="sname">S_DUMMY</text>
+  <text x="715" y="297" class="scode">(0100)</text>
+  <text x="715" y="313" class="smoore">BUSY=1</text>
+  <text x="715" y="324" class="smoore">SCLK_EN=1</text>
+
+  <!-- ==================== ROW 2 CIRCLES (cy = 485, r = 48) ==================== -->
+  <!-- 0101 S_RX_STREAM -->
+  <circle cx="715" cy="485" r="48" class="st-act"/>
+  <text x="715" y="470" class="sname">S_RX_STREAM</text>
+  <text x="715" y="482" class="scode">(0101)</text>
+  <text x="715" y="498" class="smoore">BUSY=1</text>
+  <text x="715" y="509" class="smoore">SCLK_EN=1</text>
+
+  <!-- 0110 S_WORD_RDY -->
+  <circle cx="515" cy="485" r="48" class="st-rdy"/>
+  <text x="515" y="470" class="sname">S_WORD_RDY</text>
+  <text x="515" y="482" class="scode">(0110)</text>
+  <text x="515" y="498" class="smoore">BUSY=1</text>
+  <text x="515" y="509" class="smoore">WORD_RDY=1</text>
+
+  <!-- 0111 S_CS_DESELECT -->
+  <circle cx="315" cy="485" r="48" class="st-ctl"/>
+  <text x="315" y="470" class="sname">S_CS_DESEL</text>
+  <text x="315" y="482" class="scode">(0111)</text>
+  <text x="315" y="498" class="smoore">BUSY=1</text>
+  <text x="315" y="509" class="smoore">CS_N=1</text>
+
+  <!-- 1000 S_LAST_RDY -->
+  <circle cx="115" cy="485" r="48" class="st-rdy"/>
+  <text x="115" y="468" class="sname">S_LAST_RDY</text>
+  <text x="115" y="480" class="scode">(1000)</text>
+  <text x="115" y="496" class="smoore">BUSY=1</text>
+  <text x="115" y="507" class="smoore">LAST=1, CS_N=1</text>
+
+  <!-- ==================== TRANSITIONS & SELF-LOOPS ==================== -->
+  <!-- S_IDLE self-loop (~wr_cmd) -->
+  <path d="M 80,90 C 46,56 18,110 67,122" class="wire" marker-end="url(#arr)"/>
+  <text x="16" y="76" class="tlbl">~wr_cmd</text>
+
+  <!-- S_IDLE -> S_VALIDATE (wr_cmd / LD_MODE) -->
+  <path d="M 163,125 L 267,125" class="wire" marker-end="url(#arr)"/>
+  <text x="215" y="117" class="tlbl" text-anchor="middle">wr_cmd / LD_MODE</text>
+
+  <!-- S_VALIDATE -> S_IDLE (~addr_ok / SET_ERR) -->
+  <path d="M 278,160 Q 215,204 152,160" class="wire" marker-end="url(#arr)"/>
+  <text x="215" y="196" class="tlbl" text-anchor="middle">~addr_ok / SET_ERR</text>
+
+  <!-- S_VALIDATE -> S_CS_ASSERT -->
+  <path d="M 363,125 L 467,125" class="wire" marker-end="url(#arr)"/>
+  <text x="415" y="117" class="tlbl" text-anchor="middle">addr_ok / INIT</text>
+
+  <!-- S_CS_ASSERT -> S_TX_CMD -->
+  <path d="M 563,125 L 667,125" class="wire" marker-end="url(#arr)"/>
+  <text x="615" y="117" class="tlbl" text-anchor="middle">(1 cycle: t_SLCH)</text>
+
+  <!-- S_TX_CMD self-loop -->
+  <path d="M 697,80 C 680,40 750,40 733,80" class="wire" marker-end="url(#arr)"/>
+  <text x="715" y="42" class="tlbl" text-anchor="middle">~sclk_fall | (sclk_fall &amp; ~tx_done / SH_TX)</text>
+
+  <!-- S_TX_CMD -> S_DUMMY (fast_mode = 1) -->
+  <path d="M 715,173 L 715,252" class="wire" marker-end="url(#arr)"/>
+  <text x="708" y="204" class="tlbl" text-anchor="end">sclk_fall &amp; tx_done</text>
+  <text x="708" y="216" class="tlbl" text-anchor="end">&amp; fast_mode / CLR_TX</text>
+
+  <!-- S_DUMMY self-loop (cleanly on LEFT void x=630) -->
+  <path d="M 670,282 C 626,266 626,334 670,318" class="wire" marker-end="url(#arr)"/>
+  <text x="628" y="294" class="tlbl" text-anchor="end">~sclk_fall |</text>
+  <text x="628" y="306" class="tlbl" text-anchor="end">(sclk_fall &amp; ~dum_done / SH_TX)</text>
+
+  <!-- S_DUMMY -> S_RX_STREAM -->
+  <path d="M 715,348 L 715,437" class="wire" marker-end="url(#arr)"/>
+  <text x="722" y="408" class="tlbl">sclk_fall &amp; dum_done</text>
+  <text x="722" y="420" class="tlbl">/ NEXT_WORD</text>
+
+  <!-- S_TX_CMD -> S_RX_STREAM (READ 0x03 bypass on far right gutter) -->
+  <path d="M 763,125 L 820,125 L 820,468 L 761,468" class="wire" marker-end="url(#arr)"/>
+  <text x="826" y="290" class="tlbl">sclk_fall &amp;</text>
+  <text x="826" y="302" class="tlbl">tx_done &amp;</text>
+  <text x="826" y="314" class="tlbl">~fast_mode</text>
+  <text x="826" y="326" class="tlbl">/ NEXT_WORD</text>
+
+  <!-- S_RX_STREAM self-loop -->
+  <path d="M 697,530 C 680,572 750,572 733,530" class="wire" marker-end="url(#arr)"/>
+  <text x="715" y="582" class="tlbl" text-anchor="middle">(sclk_rise / CAP_RX) | else</text>
+
+  <!-- S_RX_STREAM -> S_WORD_RDY (forward) -->
+  <path d="M 668,468 Q 615,438 562,468" class="wire" marker-end="url(#arr)"/>
+  <text x="615" y="438" class="tlbl" text-anchor="middle">sclk_fall &amp; ~rx_done</text>
+  <text x="615" y="449" class="tlbl" text-anchor="middle">&amp; word_full</text>
+
+  <!-- S_WORD_RDY self-loop (~rd_data) -->
+  <path d="M 498,440 C 482,402 548,402 532,440" class="wire" marker-end="url(#arr)"/>
+  <text x="515" y="402" class="tlbl" text-anchor="middle">~rd_data</text>
+
+  <!-- S_WORD_RDY -> S_RX_STREAM (return) -->
+  <path d="M 562,502 Q 615,532 668,502" class="wire" marker-end="url(#arr)"/>
+  <text x="615" y="538" class="tlbl" text-anchor="middle">rd_data / NEXT_WORD</text>
+
+  <!-- S_RX_STREAM -> S_CS_DESEL (above Row 2 at y=384) -->
+  <path d="M 680,450 L 680,384 L 315,384 L 315,437" class="wire" marker-end="url(#arr)"/>
+  <text x="498" y="376" class="tlbl" text-anchor="middle">sclk_fall &amp; rx_done / LD_LAST</text>
+
+  <!-- S_CS_DESEL self-loop (~hold_tc / INC_HOLD) -->
+  <path d="M 297,530 C 280,572 350,572 333,530" class="wire" marker-end="url(#arr)"/>
+  <text x="315" y="582" class="tlbl" text-anchor="middle">~hold_tc / INC_HOLD</text>
+
+  <!-- S_CS_DESEL -> S_LAST_RDY -->
+  <path d="M 267,485 L 163,485" class="wire" marker-end="url(#arr)"/>
+  <text x="215" y="477" class="tlbl" text-anchor="middle">hold_tc</text>
+
+  <!-- S_LAST_RDY self-loop (~rd_last) -->
+  <path d="M 97,530 C 80,572 150,572 133,530" class="wire" marker-end="url(#arr)"/>
+  <text x="115" y="582" class="tlbl" text-anchor="middle">~rd_last</text>
+
+  <!-- S_LAST_RDY -> S_IDLE -->
+  <path d="M 115,437 L 115,173" class="wire" marker-end="url(#arr)"/>
+  <text x="123" y="304" class="tlbl">rd_last</text>
+
+  <text x="445" y="618" class="ftr">Single-clock (clk, rst) | Unused states (1001..1111) default -&gt; S_IDLE | Unlisted Moore/Mealy outputs default to 0</text>
+</svg>

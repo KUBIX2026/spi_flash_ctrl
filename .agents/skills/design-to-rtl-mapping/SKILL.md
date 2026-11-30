@@ -2,61 +2,60 @@
 name: design-to-rtl-mapping
 description: >-
   [Design] Translates approved architecture, datapath, and ASM/FSM specifications into
-  synthesizable Verilog-2001 RTL with strict 1:1 traceability and compliance checks. Use
-  when implementing or reviewing modules in rtl/*.v or cores/spi_flash/perip_spiflash.v.
+  synthesizable Verilog-2001 RTL with strict 1:1 traceability, compilation, and lint
+  checks for Gate G4. Use when implementing or reviewing rtl/*.v or perip_spiflash.v.
 ---
 
 # Design-to-RTL Mapping (`design-to-rtl-mapping`)
 
-## Propósito y alcance
+## Purpose & Scope
 
-Pertenece a la familia **Design**. Garantiza que la implementación en **Verilog-2001** sintetizable dentro de `rtl/` sea una traducción fiel, trazable 1:1 y libre de desviaciones silenciosas respecto a la arquitectura, el datapath y las cartas ASM/FSM aprobadas.
+Capability family: **Design** (Gate **G4 — RTL**). Translates the G1–G3 approved architecture, structural datapath, and ASM/FSM specifications into synthesizable **Verilog-2001** RTL under `rtl/`, enforcing strict 1:1 traceability, clean compilation/linting, and zero silent design drift.
 
-## Entradas requeridas
+## Required Inputs
 
-1. `docs/02_architecture.md` (contratos de interfaz y mapa CSR).
-2. `docs/03_design.md` (tablas aprobadas de datapath y ASM/FSM).
-3. `docs/01_specification/requirements.md` (en especial `RNF-01`, `RNF-03`, `RNF-05`, `RNF-07`, `RNF-08`, `RNF-10`, `RNF-12`).
-4. dictamen aprobatorio previo de `design-reviewer`.
+1. `docs/02_architecture.md` (approved G1 block boundaries and CSR map).
+2. `docs/03_design.md` (approved G3 datapath and ASM/FSM tables).
+3. `docs/01_specification/requirements.md` (`RNF-01`, `RNF-03`, `RNF-05`, `RNF-07`, `RNF-08`, `RNF-10`, `RNF-12`).
+4. Passing independent sign-off from `design-reviewer` (and `traceability-auditor` at G3).
 
-## Metodología paso a paso
+## Step-by-Step Methodology
 
-1. **Verificación de compuerta pre-RTL**:
-   - Comprueba que la especificación de arquitectura, datapath y ASM/FSM no tenga hallazgos `Blocker` abiertos. Si faltan tablas del datapath o hay contradicciones CSR, detén la codificación y devuelve al diseñador correspondiente.
-2. **Construcción de la tabla de mapeo 1:1**:
-   - Asocia cada bloque arquitectónico a un archivo/módulo `.v` (`spi_master.v`, `spi_flash_ctrl.v`, `perip_spiflash.v`).
-   - Asocia cada registro, mux, contador, operador y señal de control del datapath a su declaración exacta `reg`/`wire` y bloque `always` en Verilog-2001.
-   - Asocia cada estado de la ASM a un `localparam` y su `case(state)` correspondiente.
-3. **Implementación en Verilog-2001 estricto (`RNF-01`)**:
-   - Usa exclusivamente sintaxis IEEE 1364-2001 (`module`, `input`, `output reg`, `localparam`, `always @(posedge clk or posedge rst)`, `always @(*)`).
-   - Separa claramente bloques secuenciales (`<=`) y lógica combinacional (`=`, con valores por defecto al inicio del `always @(*)` para evitar latches).
-   - Implementa la respuesta del bus SoC (`d_out`) respetando `cs`/`CSC` (`RF-02`) y `RNF-08` (máx. una etapa de registro síncrona).
-4. **Control de reloj y reset (`RNF-03`, `RNF-12`)**:
-   - Todos los registros operan bajo `posedge clk` con `posedge rst` (reset asíncrono activo en alto).
-   - Garantiza que `SCLK` se genere síncronamente como salida combinacional o registrada desde `clk`, nunca en listas de sensibilidad `@(posedge sclk)`.
-   - Verifica valores de reset: `cs_n <= 1'b1`, `sclk <= 1'b0`, `mosi <= 1'b0`.
-5. **Compilación limpia y verificación de mapeo**:
-   - Ejecuta la compilación local con `iverilog -g2001 -Wall` (via `local-makefile-workflow`) y resuelve todos los warnings (anchos truncados, señales sin usar, latches).
+1. **Pre-RTL Gate Check**:
+   - Confirm G0–G3 passed without open `Blocker` findings. If datapath/ASM tables are missing or CSR conflicts remain, stop and return to the G1–G3 authors.
+2. **1:1 Structural Modularity & Traceability Mapping (Camargo Fig. 1.23)**:
+   - Follow Camargo's structural Verilog-2001 pattern: implement small, focused datapath and control submodules (counters, shift registers, comparators, FSM control) instantiated cleanly inside `spi_master.v`, `spi_flash_ctrl.v`, and `perip_spiflash.v` (`RNF-10`).
+   - Map every datapath register, multiplexer, counter, operator, grouped control signal, and ASM `localparam` state 1:1 from `docs/03_design.md` tables into a compact Markdown mapping table (no verbose prose).
+3. **Strict Verilog-2001 Coding (`RNF-01`)**:
+   - Use IEEE 1364-2001 syntax only (`module`, `input`, `output reg`, `localparam`, `always @(posedge clk or posedge rst)`, `always @(*)`).
+   - Keep sequential (`<=`) and combinational (`=`) blocks strictly separated; assign safe defaults at the top of every `always @(*)` to avoid inferred latches.
+   - Implement SoC read response `d_out` respecting `cs`/`CSC` isolation (`RF-02`) and `RNF-08` (at most one registered stage on `cs` → `d_out`).
+4. **Clock & Reset Enforcement (`RNF-03`, `RNF-12`)**:
+   - Clock all flip-flops solely on `posedge clk` with asynchronous active-high `posedge rst`.
+   - Drive `SCLK` synchronously as an output pin only (never inside `@(posedge sclk)`).
+   - Guarantee reset state `cs_n <= 1'b1`, `sclk <= 1'b0`, `mosi <= 1'b0`.
+5. **Compilation & Available Lint Checks**:
+   - Run `iverilog -g2001 -Wall` (plus any available lint target in `rtl/Makefile` via `local-makefile-workflow`) and resolve 100% of warnings (width mismatches, implicit nets, unused signals, latches).
 
-## Artefactos y formato de salida obligatorio
+## Mandatory Outputs & Format
 
-Produce los módulos RTL en `rtl/` y la tabla de mapeo en `docs/03_design.md` (o sección de mapeo RTL) con:
+Produce RTL modules in `rtl/` and a 1:1 mapping section in `docs/03_design.md`:
 
-1. **Archivos Verilog-2001 sintetizables** en `rtl/` (mínimo `spi_master.v` y `spi_flash_ctrl.v`, más el wrapper `perip_spiflash.v` compatible con el contrato del SoC).
-2. **Tabla de mapeo Diseño → RTL**:
-   - Columnas: `Artefacto de diseño (Bloque / Registro / Estado / Señal) | Archivo Verilog | Símbolo RTL | Líneas | Notas de verificación`.
-3. **Lista de verificación Verilog-2001 y síntesis**:
-   - Cero construcciones SystemVerilog, cero latches inferidos, cero warnings en `iverilog -g2001 -Wall`, cumplimiento de `RNF-03`, `RNF-08`, `RNF-10`, `RNF-12`.
+1. **Synthesizable Verilog-2001 Modules** in `rtl/` (at least `spi_master.v` and `spi_flash_ctrl.v` per `RNF-10`, plus `perip_spiflash.v` matching the SoC port contract).
+2. **Design-to-RTL Mapping Table**:
+   - Columns: `Design Artifact (Block / Register / State / Control Signal) | Verilog File | RTL Symbol | Line Range | Notes`.
+3. **Compilation & Compliance Summary**:
+   - Exact `iverilog -g2001 -Wall` (and lint) command output showing zero errors/warnings and verification of `RNF-01`, `RNF-03`, `RNF-08`, `RNF-10`, `RNF-12`.
 
-## Criterios de calidad y validación
+## Quality & Validation Criteria
 
-- Todo módulo compila con `iverilog -g2001 -Wall` sin errores ni advertencias.
-- Cada registro, ancho, mux, contador y estado en el RTL corresponde exactamente al diseño documentado en `docs/03_design.md`.
-- No hay lógica combinacional de más de una etapa registrada en la ruta `cs -> d_out`.
-- El RTL no toca archivos fuera de `rtl/` o `cores/spi_flash/` (respetando `RNF-05`).
+- Clean compilation with `iverilog -g2001 -Wall` (zero errors, zero warnings) and passing available lint checks.
+- Exact 1:1 correspondence with G3 datapath widths, reset values, muxes, and ASM transitions.
+- Zero combinational paths exceeding one register stage between `cs` and `d_out` (`RNF-08`).
+- Zero edits to FemtoRV32, address decoder, or other peripherals (`RNF-05`).
 
-## Restricciones y antipatrones
+## Constraints & Anti-Patterns
 
-- **Prohibido** usar SystemVerilog (`logic`, `always_ff`, `always_comb`, `always_latch`, `enum`, `typedef`, `interface`, `package`).
-- **Prohibido** cambiar silenciosamente el mapa CSR, anchos de registros o transiciones FSM al codificar Verilog; cualquier cambio requerido debe volver a `docs/02_architecture.md` / `docs/03_design.md`.
-- **Antipatrón**: mezclar asignaciones bloqueantes (`=`) y no bloqueantes (`<=`) en un mismo bloque `always` o usar `#delays` sintetizables en módulos RTL (solo permitidos en testbenches).
+- **Forbidden**: Any SystemVerilog construct (`logic`, `always_ff`, `always_comb`, `always_latch`, `enum`, `typedef`, `interface`, `package`).
+- **Forbidden**: Silently altering CSR offsets, register widths, or FSM behavior in Verilog without updating G1/G3 docs and re-reviewing.
+- **Anti-Pattern**: Mixing blocking (`=`) and non-blocking (`<=`) assignments in the same `always` block, or placing `#delay` statements inside synthesizable RTL modules.

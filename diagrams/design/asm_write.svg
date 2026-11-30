@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 660" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      .ttl    { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr    { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .st-rst { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.8; }
+      .st-ctl { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.8; }
+      .st-act { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.8; }
+      .st-pol { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.8; }
+      .st-err { fill: #f8cecc; stroke: #b85450; stroke-width: 1.8; }
+      .sname  { fill: #333333; font-size: 8.8px; font-weight: bold; text-anchor: middle; }
+      .scode  { fill: #555555; font-size: 8px; font-weight: bold; text-anchor: middle; }
+      .smoore { fill: #333333; font-size: 7.6px; text-anchor: middle; }
+      .tlbl   { fill: #333333; font-size: 8.1px; font-weight: bold; }
+      .wire   { fill: none; stroke: #333333; stroke-width: 1.5; }
+      .rstw   { fill: none; stroke: #333333; stroke-width: 1.4; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="445" y="24" class="ttl">WRITE / PAGE_PROGRAM (0x02) — Control Unit Circular FSM (14 States, Mode 0)</text>
+
+  <!-- rst = 1 entry -->
+  <text x="100" y="44" class="tlbl" text-anchor="middle">rst = 1</text>
+  <path d="M 100,48 L 100,68" class="rstw" marker-end="url(#arr)"/>
+
+  <!-- ==================== ROW 1 (cy = 112, r = 42, x = 100, 272, 445, 618, 790) L -> R ==================== -->
+  <circle cx="100" cy="112" r="42" class="st-rst"/>
+  <text x="100" y="100" class="sname">S_IDLE</text>
+  <text x="100" y="111" class="scode">(0000)</text>
+  <text x="100" y="126" class="smoore">CS_N=1</text>
+
+  <circle cx="272" cy="112" r="42" class="st-err"/>
+  <text x="272" y="96" class="sname">S_WR_VAL</text>
+  <text x="272" y="107" class="scode">(0001)</text>
+  <text x="272" y="121" class="smoore">BUSY=1</text>
+  <text x="272" y="131" class="smoore">CS_N=1</text>
+
+  <circle cx="445" cy="112" r="42" class="st-ctl"/>
+  <text x="445" y="96" class="sname">S_WREN_CS</text>
+  <text x="445" y="107" class="scode">(0010)</text>
+  <text x="445" y="121" class="smoore">BUSY=1</text>
+  <text x="445" y="131" class="smoore">MOSI_EN=1</text>
+
+  <circle cx="618" cy="112" r="42" class="st-act"/>
+  <text x="618" y="94" class="sname">S_WREN_TX</text>
+  <text x="618" y="105" class="scode">(0011)</text>
+  <text x="618" y="118" class="smoore">BUSY=1</text>
+  <text x="618" y="128" class="smoore">SCLK_EN=1</text>
+  <text x="618" y="138" class="smoore">MOSI_EN=1</text>
+
+  <circle cx="790" cy="112" r="42" class="st-ctl"/>
+  <text x="790" y="96" class="sname">S_WREN_HOLD</text>
+  <text x="790" y="107" class="scode">(0100)</text>
+  <text x="790" y="121" class="smoore">BUSY=1</text>
+  <text x="790" y="131" class="smoore">CS_N=1</text>
+
+  <!-- ==================== ROW 2 (cy = 304, r = 42, x = 790, 618, 445, 272, 100) R -> L ==================== -->
+  <circle cx="790" cy="304" r="42" class="st-ctl"/>
+  <text x="790" y="288" class="sname">S_PP_CS</text>
+  <text x="790" y="299" class="scode">(0101)</text>
+  <text x="790" y="313" class="smoore">BUSY=1</text>
+  <text x="790" y="323" class="smoore">MOSI_EN=1</text>
+
+  <circle cx="618" cy="304" r="42" class="st-act"/>
+  <text x="618" y="286" class="sname">S_PP_CMD_TX</text>
+  <text x="618" y="297" class="scode">(0110)</text>
+  <text x="618" y="310" class="smoore">BUSY=1</text>
+  <text x="618" y="320" class="smoore">SCLK_EN=1</text>
+  <text x="618" y="330" class="smoore">MOSI_EN=1</text>
+
+  <circle cx="445" cy="304" r="42" class="st-pol"/>
+  <text x="445" y="288" class="sname">S_WR_REQ</text>
+  <text x="445" y="299" class="scode">(0111)</text>
+  <text x="445" y="313" class="smoore">BUSY=1</text>
+  <text x="445" y="323" class="smoore">DATA_REQ=1</text>
+
+  <circle cx="272" cy="304" r="42" class="st-act"/>
+  <text x="272" y="286" class="sname">S_WR_DATA_TX</text>
+  <text x="272" y="297" class="scode">(1000)</text>
+  <text x="272" y="310" class="smoore">BUSY=1</text>
+  <text x="272" y="320" class="smoore">SCLK_EN=1</text>
+  <text x="272" y="330" class="smoore">MOSI_EN=1</text>
+
+  <circle cx="100" cy="304" r="42" class="st-ctl"/>
+  <text x="100" y="286" class="sname">S_PGM_HOLD</text>
+  <text x="100" y="297" class="scode">(1001)</text>
+  <text x="100" y="310" class="smoore">BUSY=1</text>
+  <text x="100" y="320" class="smoore">CS_N=1</text>
+  <text x="100" y="330" class="smoore">TO_EN=1</text>
+
+  <!-- ==================== ROW 3 (cy = 500, r = 44, x = 100, 315, 535, 765) L -> R ==================== -->
+  <circle cx="100" cy="500" r="44" class="st-pol"/>
+  <text x="100" y="482" class="sname">S_POLL_CS</text>
+  <text x="100" y="493" class="scode">(1010)</text>
+  <text x="100" y="507" class="smoore">BUSY=1</text>
+  <text x="100" y="517" class="smoore">MOSI_EN=1</text>
+  <text x="100" y="527" class="smoore">TO_EN=1</text>
+
+  <circle cx="315" cy="500" r="44" class="st-act"/>
+  <text x="315" y="480" class="sname">S_POLL_TX</text>
+  <text x="315" y="491" class="scode">(1011)</text>
+  <text x="315" y="504" class="smoore">BUSY=1, TO_EN=1</text>
+  <text x="315" y="514" class="smoore">SCLK_EN=1</text>
+  <text x="315" y="524" class="smoore">MOSI_EN=1</text>
+
+  <circle cx="535" cy="500" r="44" class="st-pol"/>
+  <text x="535" y="482" class="sname">S_POLL_RX</text>
+  <text x="535" y="493" class="scode">(1100)</text>
+  <text x="535" y="507" class="smoore">BUSY=1</text>
+  <text x="535" y="517" class="smoore">TO_EN=1</text>
+  <text x="535" y="527" class="smoore">SCLK_EN=1</text>
+
+  <circle cx="765" cy="500" r="44" class="st-ctl"/>
+  <text x="765" y="484" class="sname">S_DONE_HOLD</text>
+  <text x="765" y="495" class="scode">(1101)</text>
+  <text x="765" y="510" class="smoore">BUSY=1</text>
+  <text x="765" y="520" class="smoore">CS_N=1</text>
+
+  <!-- ==================== TRANSITIONS: ROW 1 ==================== -->
+  <path d="M 68,84 C 36,54 20,100 58,108" class="wire" marker-end="url(#arr)"/>
+  <text x="16" y="68" class="tlbl">~wr_write</text>
+
+  <path d="M 142,112 L 230,112" class="wire" marker-end="url(#arr)"/>
+  <text x="186" y="103" class="tlbl" text-anchor="middle">wr_write / WR_VAL</text>
+
+  <!-- Validation fail: S_WR_VAL -> S_IDLE -->
+  <path d="M 272,70 L 272,46 L 130,46 L 116,74" class="wire" marker-end="url(#arr)"/>
+  <text x="200" y="41" class="tlbl" text-anchor="middle">~wr_valid / SET_ERR</text>
+
+  <path d="M 314,112 L 403,112" class="wire" marker-end="url(#arr)"/>
+  <text x="358" y="96" class="tlbl" text-anchor="middle">wr_valid</text>
+  <text x="358" y="107" class="tlbl" text-anchor="middle">/ INIT_WREN</text>
+
+  <path d="M 487,112 L 576,112" class="wire" marker-end="url(#arr)"/>
+  <text x="532" y="103" class="tlbl" text-anchor="middle">(1 clk: t_SLCH)</text>
+
+  <path d="M 602,72 C 586,36 650,36 634,72" class="wire" marker-end="url(#arr)"/>
+  <text x="618" y="40" class="tlbl" text-anchor="middle">~sclk_fall | (sclk_fall &amp; ~tx8 / SH_TX)</text>
+
+  <path d="M 660,112 L 748,112" class="wire" marker-end="url(#arr)"/>
+  <text x="704" y="96" class="tlbl" text-anchor="middle">sclk_fall &amp; tx8</text>
+  <text x="704" y="107" class="tlbl" text-anchor="middle">/ CLR_HOLD</text>
+
+  <path d="M 830,96 C 864,82 864,142 830,128" class="wire" marker-end="url(#arr)"/>
+  <text x="854" y="84" class="tlbl" text-anchor="middle">~hold_tc</text>
+  <text x="854" y="95" class="tlbl" text-anchor="middle">/ INC_HOLD</text>
+
+  <!-- ==================== ROW 1 -> ROW 2 ==================== -->
+  <path d="M 790,154 L 790,262" class="wire" marker-end="url(#arr)"/>
+  <text x="796" y="206" class="tlbl">hold_tc /</text>
+  <text x="796" y="218" class="tlbl">LD_PP_HDR</text>
+
+  <!-- ==================== TRANSITIONS: ROW 2 (R -> L) ==================== -->
+  <path d="M 748,304 L 660,304" class="wire" marker-end="url(#arr)"/>
+  <text x="704" y="295" class="tlbl" text-anchor="middle">(1 clk: t_SLCH)</text>
+
+  <path d="M 602,264 C 586,228 650,228 634,264" class="wire" marker-end="url(#arr)"/>
+  <text x="618" y="232" class="tlbl" text-anchor="middle">~sclk_fall | (sclk_fall &amp; ~tx32 / SH_TX)</text>
+
+  <path d="M 576,304 L 487,304" class="wire" marker-end="url(#arr)"/>
+  <text x="532" y="286" class="tlbl" text-anchor="middle">sclk_fall &amp; tx32</text>
+  <text x="532" y="297" class="tlbl" text-anchor="middle">/ CLR_TX_TOT</text>
+
+  <path d="M 429,264 C 413,228 477,228 461,264" class="wire" marker-end="url(#arr)"/>
+  <text x="445" y="232" class="tlbl" text-anchor="middle">~wr_tx_data</text>
+
+  <!-- S_WR_REQ <-> S_WR_DATA_TX (upper: word load, lower arc: next word req) -->
+  <path d="M 403,294 L 314,294" class="wire" marker-end="url(#arr)"/>
+  <text x="358" y="276" class="tlbl" text-anchor="middle">wr_tx_data</text>
+  <text x="358" y="287" class="tlbl" text-anchor="middle">/ LD_TX_WORD</text>
+
+  <path d="M 288,342 C 320,384 396,384 429,342" class="wire" marker-end="url(#arr)"/>
+  <text x="358" y="388" class="tlbl" text-anchor="middle">sclk_fall &amp; ~all_tx_done &amp; word_tx_done / INC_TX_TOT</text>
+
+  <path d="M 256,264 C 240,228 304,228 288,264" class="wire" marker-end="url(#arr)"/>
+  <text x="240" y="220" class="tlbl" text-anchor="middle">~sclk_fall | (sclk_fall &amp;</text>
+  <text x="240" y="231" class="tlbl" text-anchor="middle">~all_tx_done &amp; ~word_tx_done / SH_DATA)</text>
+
+  <path d="M 230,304 L 142,304" class="wire" marker-end="url(#arr)"/>
+  <text x="186" y="286" class="tlbl" text-anchor="middle">sclk_fall &amp; all_tx_done</text>
+  <text x="186" y="297" class="tlbl" text-anchor="middle">/ CLR_TO</text>
+
+  <path d="M 62,284 C 28,268 28,338 62,324" class="wire" marker-end="url(#arr)"/>
+  <text x="40" y="266" class="tlbl" text-anchor="middle">~hold_tc</text>
+  <text x="40" y="277" class="tlbl" text-anchor="middle">/ INC_HOLD</text>
+
+  <!-- ==================== ROW 2 -> ROW 3 ==================== -->
+  <path d="M 100,346 L 100,456" class="wire" marker-end="url(#arr)"/>
+  <text x="107" y="400" class="tlbl">hold_tc /</text>
+  <text x="107" y="412" class="tlbl">LD_RDSR</text>
+
+  <!-- ==================== TRANSITIONS: ROW 3 (L -> R) ==================== -->
+  <path d="M 144,500 L 271,500" class="wire" marker-end="url(#arr)"/>
+  <text x="208" y="491" class="tlbl" text-anchor="middle">(1 clk: t_SLCH)</text>
+
+  <path d="M 299,542 C 283,578 347,578 331,542" class="wire" marker-end="url(#arr)"/>
+  <text x="315" y="582" class="tlbl" text-anchor="middle">~sclk_fall | (sclk_fall &amp; ~tx8 / SH_TX)</text>
+
+  <path d="M 359,500 L 491,500" class="wire" marker-end="url(#arr)"/>
+  <text x="425" y="491" class="tlbl" text-anchor="middle">sclk_fall &amp; tx8 / NEXT_WORD</text>
+
+  <path d="M 519,542 C 503,578 567,578 551,542" class="wire" marker-end="url(#arr)"/>
+  <text x="535" y="578" class="tlbl" text-anchor="middle">(sclk_rise / CAP_RX) |</text>
+  <text x="535" y="589" class="tlbl" text-anchor="middle">(sclk_fall &amp; byte_done &amp; wip &amp; ~timeout_hit / NEXT_WORD)</text>
+
+  <path d="M 579,500 L 721,500" class="wire" marker-end="url(#arr)"/>
+  <text x="650" y="470" class="tlbl" text-anchor="middle">sclk_fall &amp; byte_done &amp;</text>
+  <text x="650" y="481" class="tlbl" text-anchor="middle">~wip / CLR_HOLD</text>
+  <text x="650" y="492" class="tlbl" text-anchor="middle">| (wip &amp; timeout_hit / SET_ERR)</text>
+
+  <path d="M 749,458 C 733,422 797,422 781,458" class="wire" marker-end="url(#arr)"/>
+  <text x="765" y="424" class="tlbl" text-anchor="middle">~hold_tc / INC_HOLD</text>
+
+  <!-- S_DONE_HOLD -> S_IDLE return path -->
+  <path d="M 765,544 L 765,612 L 16,612 L 16,124 L 59,124" class="wire" marker-end="url(#arr)"/>
+  <text x="772" y="572" class="tlbl">hold_tc (to 0000 S_IDLE)</text>
+
+  <text x="445" y="642" class="ftr">Single-clock (clk, rst) | Unused encodings (1110..1111) -&gt; S_IDLE | all_tx_done takes priority over word_tx_done on final bit</text>
+</svg>

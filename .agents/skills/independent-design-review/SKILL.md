@@ -1,63 +1,62 @@
 ---
 name: independent-design-review
 description: >-
-  [Quality] Conducts structured, non-author technical reviews of requirements,
-  architecture, flowcharts, datapaths, ASM/FSM charts, and Verilog-2001 RTL with
-  severity-rated findings and formal gate verdicts. Use when reviewing artifacts authored
-  by another agent.
+  [Quality] Conducts structured, non-author technical reviews for Gates G0 through G4
+  (and G7 SoC wrapper checks) with severity-rated findings and formal gate verdicts.
+  Use when reviewing artifacts authored by another agent.
 ---
 
 # Independent Design Review (`independent-design-review`)
 
-## Propósito y alcance
+## Purpose & Scope
 
-Pertenece a la familia **Quality**. Provee un protocolo riguroso de revisión técnica independiente por pares para los artefactos de especificación, arquitectura, flujo, datapath, ASM/FSM y RTL. Su objetivo es detectar defectos arquitectónicos, ambigüedades, violaciones de temporización/protocolo o incumplimientos de requisitos antes de avanzar a la siguiente compuerta.
+Capability family: **Quality** (enforces Gates **G0–G4** and wrapper checks at **G7**). Provides a structured peer-review protocol for requirements, architecture, algorithms/flowcharts, structural datapath, ASM/FSM specifications, and Verilog-2001 RTL to catch defects before advancing gates.
 
-## Entradas requeridas
+## Required Inputs
 
-1. Artefactos bajo revisión (requisitos, `02_architecture.md`, `03_design.md`, `diagrams/`, o `rtl/*.v`).
-2. Artefactos fuente aguas arriba contra los cuales validar (p. ej. `references/spi_flash/`, `docs/01_specification/*`).
-3. Confirmación de que el revisor **no fue autor** de los artefactos revisados.
+1. Target gate artifacts under review (`README.md`/`01_specification/*` for G0, `02_architecture.md` for G1, `operation_flow.md`/`flowcharts` for G2, `03_design.md` datapath + ASM/FSM for G3, `rtl/*.v` for G4, or `perip_spiflash.v` for G7).
+2. Upstream baseline artifacts (e.g., `references/spi_flash/`, prior approved gate outputs).
+3. Confirmation that the reviewer **did not author** any artifact under review.
 
-## Metodología paso a paso
+## Step-by-Step Methodology
 
-1. **Verificación de independencia**:
-   - Comprueba que el revisor no escribió ni editó el artefacto sometido a revisión. Si existiera conflicto de autoría, aborta y solicita otro revisor.
-2. **Revisión por lista de verificación específica de la fase**:
-   - **Especificación / Arquitectura**: ¿están resueltas las contradicciones CSR? ¿se respeta `0x420000–0x42FFFF`, `cs3` y `RNF-05`? ¿el buffering evita overrun/underrun?
-   - **Flowchart**: ¿los 11 comandos y rutas de error están completos? ¿la partición HW/SW es explícita? ¿`CS#` sube en frontera de byte?
-   - **Datapath**: ¿están documentados todos los Registros, Muxes, Contadores, Operadores y Señales de control con todos sus campos? ¿hay anchos consistentes y valor de reset?
-   - **ASM / FSM**: ¿condiciones mutuamente excluyentes y exhaustivas? ¿SPI Mode 0 exacto (`CPOL=0, CPHA=0`, MSB-first)? ¿estado de reset `CS#=1, SCLK=0, MOSI=0`? ¿sin deadlocks ni relojes derivados?
-   - **RTL**: ¿Verilog-2001 estricto (`RNF-01`)? ¿mapeo 1:1 con datapath y ASM? ¿sin latches ni mezcla de `=`/`<=`? ¿`d_out` cumple `RNF-08`?
-3. **Clasificación de hallazgos por severidad**:
-   - `Blocker`: error funcional, violación de protocolo/timing, contradicción CSR, violación `RNF` o incumplimiento estructural que impide pasar de fase.
-   - `Major`: ambigüedad seria, cobertura incompleta, caso límite no manejado o falta de trazabilidad que requiere corrección antes de aprobar.
-   - `Minor`: mejora de claridad, estilo o documentación sin riesgo funcional inmediato.
-   - `Question`: duda técnica que requiere aclaración del autor antes de cerrar.
-4. **Emisión de dictamen formal**:
+1. **Author/Reviewer Independence Verification**:
+   - Verify the reviewer did not create or modify the artifact being evaluated. Abort and reassign if an authorship conflict exists.
+2. **Gate-Specific Technical Checklist**:
+   - **G0 (Specification Baseline)**: `README.md` consistency, atomic/testable `RF`/`RNF`, logged contradictions/TBD items, measurable acceptance criteria, 11-command traceability.
+   - **G1 (Architecture)**: `spi_master` + `spi_flash_ctrl` split (`RNF-10`), `0x420000–0x42FFFF`/`cs3` contract (`RNF-05`), consolidated CSR map, buffering/stall strategy, single `clk` + async `rst` (`RNF-03`), `<= 500 LUTs` budget (`RNF-11`).
+   - **G2 (Algorithms)**: All 11 Flash commands covered, exhaustive decision branches, error detection and safe byte-boundary `CS#` recovery (`RF-09`), explicit HW/SW split.
+   - **G3 (Datapath + ASM)**: 3 compact datapath tables (Unified Datapath Components, Grouped Control & Status Interface, Key Register Transfers), modular reusable sub-datapaths (Top ASM + `spi_master` + controller sub-datapath; max ~8–10 blocks and <= 2 lines per SVG box; no signal dumps inside boxes), mutually exclusive/exhaustive ASM transitions using grouped control signals, SPI Mode 0 timing (`CPOL=0, CPHA=0`, MSB-first), reset state `CS#=1, SCLK=0, MOSI=0` (`RNF-12`), `WORD_RDY`/`LAST` read gating, and full datapath ↔ ASM cross-check.
+   - **G4 (RTL) / G7 (Wrapper)**: Strict Verilog-2001 (`RNF-01`), clean `iverilog -g2001 -Wall` and available lint, 1:1 mapping to G3, no `SCLK`-clocked FFs (`RNF-03`), no inferred latches, `d_out` latency (`RNF-08`), zero edits to FemtoRV32/decoder (`RNF-05`).
+3. **Severity Taxonomy**:
+   - `Blocker`: Functional defect, protocol/timing violation, CSR conflict, `RNF` violation, or missing mandatory gate deliverable that prevents gate passage.
+   - `Major`: Significant ambiguity, missing edge/error case, incomplete cross-reference, or traceability gap requiring fix before approval.
+   - `Minor`: Clarity, naming, or documentation improvement with no functional risk.
+   - `Question`: Technical clarification required from the author before closing.
+4. **Formal Gate Verdict**:
    - `APPROVED`: 0 `Blocker`, 0 `Major`.
-   - `APPROVED WITH COMMENTS`: 0 `Blocker`, 0 `Major`, solo `Minor`.
-   - `CHANGES REQUESTED`: al menos 1 `Major` o `Question` bloqueante (0 `Blocker` insalvables), requiere nueva revisión tras corregir.
-   - `BLOCKED`: al menos 1 `Blocker` o ausencia de artefactos previos obligatorios.
+   - `APPROVED WITH COMMENTS`: 0 `Blocker`, 0 `Major`, only `Minor` notes.
+   - `CHANGES REQUESTED`: >= 1 `Major` or blocking `Question` (0 unresolvable `Blocker`s); requires rework and re-review.
+   - `BLOCKED`: >= 1 `Blocker` or missing prerequisite gate artifacts.
 
-## Artefactos y formato de salida obligatorio
+## Mandatory Outputs & Format
 
-Produce un **Acta de Revisión Técnica Independiente** (en modo solo lectura, sin editar archivos del autor) con:
+Produce a read-only **Independent Technical Review Report** containing:
 
-1. **Encabezado de revisión**: Fase/Compuerta (`G1`–`G6`), artefactos inspeccionados, fuentes de referencia y declaración de independencia.
-2. **Lista de chequeo evaluada**: cada criterio aplicable marcado como `PASS`, `FAIL` o `N/A` con nota breve.
-3. **Tabla de hallazgos**:
-   - Columnas: `ID | Severidad | Artefacto y ubicación (archivo:línea/sección) | Evidencia concreta | Riesgo técnico | Acción requerida`.
-4. **Veredicto final** y condiciones explícitas para desbloquear la siguiente fase.
+1. **Review Header**: Gate (`G0`–`G4`/`G7`), inspected files, reference baselines, and independence declaration.
+2. **Gate Checklist**: Every criterion marked `PASS`, `FAIL`, or `N/A` with concise notes.
+3. **Findings Table**:
+   - Columns: `ID | Severity | Artifact & Location (file:line/section) | Concrete Evidence | Technical Risk | Required Action`.
+4. **Formal Gate Verdict** and explicit exit conditions.
 
-## Criterios de calidad y validación
+## Quality & Validation Criteria
 
-- Cada hallazgo cita ubicación exacta (`archivo:línea` o sección) y evidencia observable.
-- No existen aprobaciones genéricas ("todo se ve bien") sin checklist evaluada.
-- El revisor no corrige el artefacto por su cuenta; devuelve acciones concretas al agente autor.
+- Every finding cites exact file paths and lines/sections with observed evidence.
+- Approvals are backed by a completed gate checklist, never generic sign-offs.
+- The reviewer never edits the author's files; all fixes go back to the responsible authoring agent.
 
-## Restricciones y antipatrones
+## Constraints & Anti-Patterns
 
-- **Prohibido** usar herramientas de edición/escritura sobre los artefactos evaluados.
-- **Prohibido** emitir `APPROVED` si existe algún hallazgo `Blocker` o `Major` abierto, o si faltan tablas obligatorias del datapath/ASM.
-- **Antipatrón**: revisar RTL solo leyendo estilo de código sin contrastarlo contra las especificaciones de protocolo, CSR, datapath y ASM.
+- **Forbidden**: Using write/edit tools on reviewed artifacts.
+- **Forbidden**: Issuing `APPROVED` when any `Blocker`, `Major`, or missing datapath/ASM table exists.
+- **Anti-Pattern**: Reviewing RTL style without cross-checking against G1 CSR, G3 datapath/ASM, and SPI Mode 0 specs.

@@ -2,90 +2,86 @@
 
 [← Back to project README](../../README.md)
 
-This chapter defines **what** the SPI-Flash Controller must do. It is the
-input to every later stage (architecture, design, verification,
-integration). Everything in this chapter is **complete** and stable; any
-change here is a breaking change that requires coordination with the
-firmware and integration teams.
+This chapter establishes the technical foundation of the SPI-Flash Controller. It is organized in two parts:
+
+- **Part A (Hardware, Protocol & SoC Bus Baseline — ✅ Complete):** defines the external Flash memory device, **Channel 2** (Standard SPI Mode 0 and command frames), and **Channel 1** (FemtoRV32 SoC MMIO bus, address decoding, and address-space separation). These four documents establish both external boundaries of the controller.
+- **Part B (Operation Flows, Requirements & CSR Map — 🔄 In progress):** derives hardware/software flowcharts, formal requirements, and the consolidated CSR register map directly from the command architectures (`READ 0x03`, `FAST_READ 0x0B`, `WRITE 0x02`, and `ERASE 0x20/0xD8/0xC7` flows defined; requirements and consolidated CSR map pending).
+
+---
 
 ## Contents
 
-| # | Document | Purpose | Status |
+### Part A — Device, Protocol & Bus Baseline (Stable)
+
+| # | Document | Scope | Status |
 |---|---|---|---|
-| 1 | [flash_memory.md](flash_memory.md) | Target device: class, reference part, organization, timing | ✅ Complete |
-| 2 | [spi_protocol.md](spi_protocol.md) | SPI wire protocol, Mode 0, transaction template | ✅ Complete |
-| 3 | [flash_commands.md](flash_commands.md) | The eleven supported commands with frames and waveforms | ✅ Complete |
-| 4 | [requirements.md](requirements.md) | Functional (RF) and non-functional (RNF) requirements | ✅ Complete |
-| 5 | [csr_interface.md](csr_interface.md) | Memory-mapped register map and C sequences | ✅ Complete |
-| 6 | [operation_flow.md](operation_flow.md) | End-to-end READ / WRITE / ERASE sequences | ✅ Complete |
+| 1 | [flash_memory.md](flash_memory.md) | Target device class, W25Q128JV reference, memory geometry, SOIC-8 pinout, AC timings, JEDEC ID | ✅ Complete |
+| 2 | [spi_protocol.md](spi_protocol.md) | Channel 2: Standard SPI 4-wire bus, FPGA↔Flash wiring, Mode 0 timing, generic transaction envelope | ✅ Complete |
+| 3 | [flash_commands.md](flash_commands.md) | Channel 2: Supported command set (11 commands), structural grouping, wire sequences, frame tables, waveforms | ✅ Complete |
+| 4 | [soc_bus_interface.md](soc_bus_interface.md) | Channel 1: SoC memory map, CPU↔Decoder/MUX↔Peripheral signaling, MMIO registers/flags, 4 address spaces | ✅ Complete |
 
-## Reading order
+### Part B — Controller Flows, Requirements & CSR Contract
 
-The chapter is designed to be read in numerical order. Each document
-depends only on the ones before it:
+| # | Document | Scope | Status |
+|---|---|---|---|
+| 5 | [operation_flow.md](operation_flow.md) | Hardware/software operation flowcharts (`READ`, `FAST_READ`, `WRITE`, `ERASE`) | ✅ Complete |
+| 6 | [requirements.md](requirements.md) | Functional and non-functional requirements + traceability matrix | ⏳ Pending revision |
+| 7 | [csr_interface.md](csr_interface.md) | Consolidated memory-mapped CSR register map and C programming model | ⏳ Pending revision |
 
-1. **flash_memory.md** establishes the slave device.
-2. **spi_protocol.md** establishes the vocabulary of the wire.
-3. **flash_commands.md** establishes the eleven byte sequences.
-4. **requirements.md** turns the above into traceable requirements.
-5. **csr_interface.md** turns the requirements into a register map.
-6. **operation_flow.md** ties commands and registers into user-level flows.
+---
 
-A reader who only has ten minutes should read **flash_memory.md** and
-**flash_commands.md** — those two answer "what hardware are we talking
-to, and with what words".
+## Reading Order
 
-## Diagrams in this chapter
+Each document builds strictly on the preceding one without duplicating its definitions:
 
-All diagrams are original SVG, kept in the shared `diagrams/` tree so
-they can also be opened in draw.io.
+1. **[`flash_memory.md`](flash_memory.md)** — *What chip are we talking to?* (organization, addressing rules, pinout, and AC timing limits).
+2. **[`spi_protocol.md`](spi_protocol.md)** — *How does Channel 2 work?* (4-wire SPI signals, Mode 0 clock edges, and frame envelope).
+3. **[`flash_commands.md`](flash_commands.md)** — *What byte sequences travel over Channel 2?* (opcodes `0x01`–`0xD8`, command groups, frames, and waveforms).
+4. **[`soc_bus_interface.md`](soc_bus_interface.md)** — *How does Channel 1 work?* (SoC memory map, CPU bus signals, decoder/MUX selection, MMIO registers, and the 4 address spaces).
+5. **[`operation_flow.md`](operation_flow.md)** — *How do Channel 1 and Channel 2 work together in each operation?*
 
-| Figure | File | Used by |
+---
+
+## Diagrams in This Chapter
+
+All engineering diagrams are original SVGs editable in draw.io, stored under [`diagrams/protocol/`](../../diagrams/protocol/), [`diagrams/architecture/`](../../diagrams/architecture/), and [`diagrams/design/`](../../diagrams/design/).
+
+| Figure | File | Document |
 |---|---|---|
-| Memory hierarchy | [`diagrams/protocol/memory_hierarchy.svg`](../../diagrams/protocol/memory_hierarchy.svg) | flash_memory §4 |
-| Address decomposition | [`diagrams/protocol/address_decomposition.svg`](../../diagrams/protocol/address_decomposition.svg) | flash_memory §5 |
-| FPGA ↔ Flash connection | [`diagrams/protocol/connection_fpga_flash.svg`](../../diagrams/protocol/connection_fpga_flash.svg) | spi_protocol §8 |
-| SPI Mode 0 timing | [`diagrams/protocol/spi_mode0_timing.svg`](../../diagrams/protocol/spi_mode0_timing.svg) | spi_protocol §6 |
-| WREN waveform | [`diagrams/protocol/waveform_wren.svg`](../../diagrams/protocol/waveform_wren.svg) | flash_commands §3.1 |
-| WRDI waveform | [`diagrams/protocol/waveform_wrdi.svg`](../../diagrams/protocol/waveform_wrdi.svg) | flash_commands §3.2 |
-| RDSR1 waveform | [`diagrams/protocol/waveform_rdsr1.svg`](../../diagrams/protocol/waveform_rdsr1.svg) | flash_commands §3.3 |
-| RDSR2 waveform | [`diagrams/protocol/waveform_rdsr2.svg`](../../diagrams/protocol/waveform_rdsr2.svg) | flash_commands §3.4 |
-| WRSR waveform | [`diagrams/protocol/waveform_wrsr.svg`](../../diagrams/protocol/waveform_wrsr.svg) | flash_commands §3.5 |
-| READ waveform | [`diagrams/protocol/waveform_read.svg`](../../diagrams/protocol/waveform_read.svg) | flash_commands §4.1 |
-| FAST_READ waveform | [`diagrams/protocol/waveform_fast_read.svg`](../../diagrams/protocol/waveform_fast_read.svg) | flash_commands §4.2 |
-| PAGE_PROGRAM waveform | [`diagrams/protocol/waveform_page_program.svg`](../../diagrams/protocol/waveform_page_program.svg) | flash_commands §5.1 |
-| SECTOR_ERASE waveform | [`diagrams/protocol/waveform_sector_erase.svg`](../../diagrams/protocol/waveform_sector_erase.svg) | flash_commands §5.2 |
-| BLOCK_ERASE waveform | [`diagrams/protocol/waveform_block_erase.svg`](../../diagrams/protocol/waveform_block_erase.svg) | flash_commands §5.3 |
-| CHIP_ERASE waveform | [`diagrams/protocol/waveform_chip_erase.svg`](../../diagrams/protocol/waveform_chip_erase.svg) | flash_commands §5.4 |
-| System context | [`diagrams/architecture/system_context.svg`](../../diagrams/architecture/system_context.svg) | requirements §2 |
-| Register map | [`diagrams/design/csr_map.svg`](../../diagrams/design/csr_map.svg) | csr_interface §2 |
-| Transaction lifecycle FSM | [`diagrams/design/csr_txn_fsm.svg`](../../diagrams/design/csr_txn_fsm.svg) | csr_interface §5 |
-| READ flow | [`diagrams/design/flow_read.svg`](../../diagrams/design/flow_read.svg) | operation_flow §3 |
-| WRITE flow | [`diagrams/design/flow_write.svg`](../../diagrams/design/flow_write.svg) | operation_flow §4 |
-| ERASE flow | [`diagrams/design/flow_erase.svg`](../../diagrams/design/flow_erase.svg) | operation_flow §5 |
+| Memory hierarchy | [`memory_hierarchy.svg`](../../diagrams/protocol/memory_hierarchy.svg) | [`flash_memory.md`](flash_memory.md#4-memory-organization) |
+| Address decomposition | [`address_decomposition.svg`](../../diagrams/protocol/address_decomposition.svg) | [`flash_memory.md`](flash_memory.md#5-address-decomposition) |
+| FPGA ↔ Flash physical connection | [`connection_fpga_flash.svg`](../../diagrams/protocol/connection_fpga_flash.svg) | [`spi_protocol.md`](spi_protocol.md#3-bus-signals-and-physical-connection) |
+| SPI Mode 0 bit timing | [`spi_mode0_timing.svg`](../../diagrams/protocol/spi_mode0_timing.svg) | [`spi_protocol.md`](spi_protocol.md#5-mode-0-timing-in-detail) |
+| `WREN` (`0x06`) waveform | [`waveform_wren.svg`](../../diagrams/protocol/waveform_wren.svg) | [`flash_commands.md`](flash_commands.md#41-write-enable--wren-0x06) |
+| `WRDI` (`0x04`) waveform | [`waveform_wrdi.svg`](../../diagrams/protocol/waveform_wrdi.svg) | [`flash_commands.md`](flash_commands.md#42-write-disable--wrdi-0x04) |
+| `RDSR1` (`0x05`) waveform | [`waveform_rdsr1.svg`](../../diagrams/protocol/waveform_rdsr1.svg) | [`flash_commands.md`](flash_commands.md#43-read-status-register-1--rdsr1-0x05) |
+| `RDSR2` (`0x35`) waveform | [`waveform_rdsr2.svg`](../../diagrams/protocol/waveform_rdsr2.svg) | [`flash_commands.md`](flash_commands.md#44-read-status-register-2--rdsr2-0x35) |
+| `WRSR` (`0x01`) waveform | [`waveform_wrsr.svg`](../../diagrams/protocol/waveform_wrsr.svg) | [`flash_commands.md`](flash_commands.md#45-write-status-register--wrsr-0x01) |
+| `READ` (`0x03`) waveform | [`waveform_read.svg`](../../diagrams/protocol/waveform_read.svg) | [`flash_commands.md`](flash_commands.md#51-read-data--read-0x03) |
+| `FAST_READ` (`0x0B`) waveform | [`waveform_fast_read.svg`](../../diagrams/protocol/waveform_fast_read.svg) | [`flash_commands.md`](flash_commands.md#52-fast-read--fast_read-0x0b) |
+| `PAGE_PROGRAM` (`0x02`) waveform | [`waveform_page_program.svg`](../../diagrams/protocol/waveform_page_program.svg) | [`flash_commands.md`](flash_commands.md#61-page-program--page_program-0x02) |
+| `SECTOR_ERASE` (`0x20`) waveform | [`waveform_sector_erase.svg`](../../diagrams/protocol/waveform_sector_erase.svg) | [`flash_commands.md`](flash_commands.md#62-sector-erase--sector_erase-0x20) |
+| `BLOCK_ERASE` (`0xD8`) waveform | [`waveform_block_erase.svg`](../../diagrams/protocol/waveform_block_erase.svg) | [`flash_commands.md`](flash_commands.md#63-block-erase--block_erase-0xd8) |
+| `CHIP_ERASE` (`0xC7`) waveform | [`waveform_chip_erase.svg`](../../diagrams/protocol/waveform_chip_erase.svg) | [`flash_commands.md`](flash_commands.md#64-chip-erase--chip_erase-0xc7) |
+| Two-channel SoC communication | [`soc_communication.svg`](../../diagrams/architecture/soc_communication.svg) | [`soc_bus_interface.md`](soc_bus_interface.md#3-two-channel-communication-architecture) |
+| `READ` (`0x03`) operation flowchart | [`flow_read.svg`](../../diagrams/design/flow_read.svg) | [`operation_flow.md`](operation_flow.md#1-read-operation-0x03) |
+| `FAST_READ` (`0x0B`) operation flowchart | [`flow_fast_read.svg`](../../diagrams/design/flow_fast_read.svg) | [`operation_flow.md`](operation_flow.md#2-fast_read-operation-0x0b) |
+| `WRITE` (`0x02`) flowchart | [`flow_write.svg`](../../diagrams/design/flow_write.svg) | [`operation_flow.md`](operation_flow.md#3-write-operation-0x02) |
+| `ERASE` (`0x20`/`0xD8`/`0xC7`) flowchart | [`flow_erase.svg`](../../diagrams/design/flow_erase.svg) | [`operation_flow.md`](operation_flow.md#4-erase-operations-0x20--0xd8--0xc7) |
 
-## Checkpoint status
+---
 
-This chapter satisfies **Checkpoint 1** of the course PBL:
+## Checkpoint 1 Progress
 
-- Flowchart of operation: ✅ (operation_flow.md §3–§5)
-- CSR specification: ✅ (csr_interface.md)
-- Requirements: ✅ (requirements.md)
-- Per-command frames and waveforms: ✅ (flash_commands.md)
-- Traceability to verification: partially specified — the mapping from
-  RF to test lives in `requirements.md` §5 and will be filled with
-  concrete test names in [`../04_verification.md`](../04_verification.md).
+- [x] Target Flash device specification (`flash_memory.md`)
+- [x] Channel 2: SPI Mode 0 protocol specification (`spi_protocol.md`)
+- [x] Channel 2: Command set, frames, and waveforms (`flash_commands.md`)
+- [x] Channel 1: SoC bus interface & address spaces (`soc_bus_interface.md`)
+- [x] `READ` (`0x03`), `FAST_READ` (`0x0B`), `WRITE` (`0x02`), and `ERASE` (`0x20`/`0xD8`/`0xC7`) flowcharts (`operation_flow.md`)
+- [ ] Finalized requirements and consolidated CSR register map
 
-## What is *not* in this chapter
+---
 
-- Architecture (block decomposition, FSM details) — see
-  [`../02_architecture.md`](../02_architecture.md).
-- RTL and synthesis — see [`../03_design.md`](../03_design.md).
-- Testbenches and simulation evidence — see
-  [`../04_verification.md`](../04_verification.md).
-- SoC integration and hardware validation — see
-  [`../05_integration.md`](../05_integration.md).
+## Next
 
-## Next chapter
-
-→ [02 — Architecture](../02_architecture.md)
+[← Project README](../../README.md) · [Next: 01.1 — Target Flash Device →](flash_memory.md)

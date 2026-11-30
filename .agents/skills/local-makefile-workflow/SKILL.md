@@ -1,59 +1,61 @@
 ---
 name: local-makefile-workflow
 description: >-
-  [Tooling] Establishes and runs the deterministic local RTL build, lint, simulation,
-  waveform inspection, and cleanup workflow via rtl/Makefile using iverilog, vvp, and
-  gtkwave. Use when configuring rtl/Makefile or compiling and simulating RTL.
+  [Tooling] Establishes and runs the deterministic local RTL build, available lint,
+  simulation, waveform inspection, and cleanup workflow via rtl/Makefile using iverilog,
+  vvp, and gtkwave for Gates G4, G5, and G7. Use when configuring rtl/Makefile or
+  compiling/simulating RTL.
 ---
 
 # Local Makefile Workflow (`local-makefile-workflow`)
 
-## Propósito y alcance
+## Purpose & Scope
 
-Pertenece a la familia **Tooling**. Estandariza el flujo local reproducible de compilación, análisis de advertencias, simulación y limpieza de artefactos en `rtl/Makefile` utilizando las herramientas del curso (`iverilog`, `vvp`, `gtkwave`) y respetando `.gitignore`.
+Capability family: **Tooling** (supports **G4 — RTL**, **G5 — Verification**, and **G7 — Integration**). Standardizes the reproducible local build, lint, simulation, waveform inspection, and cleanup flow in `rtl/Makefile` using `iverilog`, `vvp`, and `gtkwave` while keeping the git workspace clean.
 
-## Entradas requeridas
+## Required Inputs
 
-1. `rtl/Makefile` (actualmente punto de entrada de simulación indicado en `README.md`).
-2. Archivos fuente RTL (`rtl/*.v`) y testbenches (`rtl/*_tb.v`).
-3. `.gitignore` en la raíz del repositorio (que ya ignora `*.out`, `*.vcd`, `*.fst`, `*.vvp`, `*.lxt2`, `*.ghw`, `*.json`).
+1. `rtl/Makefile` (entry point referenced in `README.md` §5).
+2. Synthesizable RTL (`rtl/*.v`) and testbenches (`rtl/*_tb.v`).
+3. Root `.gitignore` (already ignores `*.out`, `*.vcd`, `*.fst`, `*.vvp`, `*.lxt2`, `*.ghw`, `*.json`).
 4. `README.md` §5 (*Quick Start*: `make sim`, `make waves`).
 
-## Metodología paso a paso
+## Step-by-Step Methodology
 
-1. **Definición de targets estándar en `rtl/Makefile`**:
-   - `all` / `sim`: compila con `iverilog -g2001 -Wall -Wextra` (o `-g2001 -Wall` si `-Wextra` no aplica en la versión instalada) hacia un binario `.vvp` y ejecuta `vvp` con propagación de código de salida.
-   - `compile` / `lint`: compila únicamente los módulos RTL sintetizables (sin testbench) con `-g2001 -Wall` para detectar errores de sintaxis, anchos incompatibles o señales no declaradas.
-   - `waves`: abre GTKWave sobre el `.vcd` y el `.gtkw` correspondiente (si existe) tras asegurar la simulación.
-   - `clean`: elimina todos los artefactos generados (`*.vvp`, `*.vcd`, `*.fst`, `*.out`, logs temporales).
-2. **Higiene de artefactos y rutas**:
-   - Usa extensiones cubiertas por `.gitignore` (`*.vvp`, `*.vcd`, `*.out`) para no contaminar `git status`.
-   - Mantén `rtl/` autocontenido con rutas relativas para que `cd rtl && make sim` funcione de forma idempotente en cualquier máquina con `iverilog`.
-3. **Ejecución y captura de evidencia**:
-   - Verifica que `make compile` y `make sim` terminen con código `0` y sin warnings ocultos.
-   - Ante fallo de compilación o aserción en `vvp`, asegura que `make` devuelva código distinto de cero.
-4. **Verificación de estado limpio**:
-   - Tras ejecutar pruebas o limpiar, verifica con `git status --short` que no queden archivos binarios o de ondas sin ignorar.
+1. **Standard `rtl/Makefile` Targets**:
+   - `all` / `sim`: compile RTL + testbench with `iverilog -g2001 -Wall` into a `.vvp` executable and run `vvp`, propagating non-zero exit codes on test failure.
+   - `compile` / `lint`: compile synthesizable RTL modules alone with `iverilog -g2001 -Wall` (plus any available local linter such as `verilator --lint-only` if installed) to catch syntax issues, width mismatches, undeclared nets, and latches.
+   - `waves`: run simulation if needed and launch `gtkwave` on the generated `.vcd` and matching `.gtkw` config.
+   - `clean`: remove all generated build and waveform artifacts (`*.vvp`, `*.vcd`, `*.fst`, `*.out`, temporary logs).
+   - **Optional FPGA Post-Synth / Post-Route Flow (Camargo Fig. 1.27):** when `yosys`, `nextpnr-ice40`, and `icebox_vlog` are installed, support `sim_post_syn` (`synth_ice40` + `write_verilog` + `$(ICE40_SIM_CELLS)`) and `sim_post_route` (`nextpnr-ice40` + `icebox_vlog` + `$(ICE40_SIM_CELLS)`) so gate-level timing matches behavioral RTL.
+2. **Artifact Hygiene**:
+   - Restrict generated outputs to extensions covered by `.gitignore` (`*.vvp`, `*.vcd`, `*.out`).
+   - Keep `rtl/` self-contained with relative paths so `cd rtl && make sim` works deterministically on any workstation with `iverilog`.
+3. **Deterministic Execution & Reporting**:
+   - Confirm `make compile` (and available lint) and `make sim` exit with code `0` and zero hidden warnings.
+   - Ensure any assertion failure in `vvp` causes `make sim` to return a non-zero exit code.
+4. **Workspace Cleanliness Check**:
+   - Run `git status --short` after testing/cleaning to ensure no untracked simulation binaries or waveform dumps remain.
 
-## Artefactos y formato de salida obligatorio
+## Mandatory Outputs & Format
 
-Mantiene `rtl/Makefile` funcional y documenta en cada ejecución:
+Maintain a working `rtl/Makefile` and log for every build/simulation run:
 
-1. **Targets implementados**: `sim`, `compile` (lint), `waves`, `clean` (compatibles con `README.md`).
-2. **Registro de ejecución**:
-   - Comando ejecutado (`cd rtl && make compile && make sim`).
-   - Versión de `iverilog` usada (si está disponible).
-   - Código de retorno, número de warnings y resumen de `PASS`/`FAIL`.
+1. **Implemented Targets**: `sim`, `compile` (and `lint` if tool available), `waves`, `clean`.
+2. **Execution Summary**:
+   - Exact command executed (`cd rtl && make compile && make sim`).
+   - Tool version(s) observed (`iverilog -V`).
+   - Exit code, warning count, and observed `PASS`/`FAIL` result.
 
-## Criterios de calidad y validación
+## Quality & Validation Criteria
 
-- `cd rtl && make sim` funciona con un solo comando sin variables de entorno manuales.
-- `iverilog` corre siempre con `-g2001 -Wall` para garantizar cumplimiento de `RNF-01`.
-- Si un testbench falla, `make sim` retorna error (código != 0) y no reporta éxito falso.
-- `make clean` devuelve el directorio `rtl/` a un estado libre de artefactos de simulación.
+- `cd rtl && make sim` runs end-to-end with one command and no manual environment setup.
+- `iverilog` always runs with `-g2001 -Wall` (`RNF-01`).
+- Testbench failures reliably produce a non-zero exit code from `make sim`.
+- `make clean` removes all generated artifacts under `rtl/`.
 
-## Restricciones y antipatrones
+## Constraints & Anti-Patterns
 
-- **Prohibido** omitir `-g2001` o suprimir warnings de compilación para ocultar problemas de ancho de bus o tipos.
-- **Prohibido** commitear archivos `.vvp`, `.vcd`, `.out` u otros binarios de simulación al repositorio.
-- **Antipatrón**: hardcodear rutas absolutas de un usuario específico (`/home/...`) dentro de `rtl/Makefile`.
+- **Forbidden**: Dropping `-g2001` or silencing `-Wall` warnings to hide bit-width or type issues.
+- **Forbidden**: Committing `.vvp`, `.vcd`, `.out`, or other simulation binaries to git.
+- **Anti-Pattern**: Hardcoding user-specific absolute paths (`/home/...`) inside `rtl/Makefile`.

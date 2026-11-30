@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 460" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      .ttl   { fill: #333333; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .ftr   { fill: #666666; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .reg   { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.6; rx: 2; }
+      .op    { fill: #fff2cc; stroke: #d6b656; stroke-width: 1.6; rx: 2; }
+      .mux   { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.6; rx: 2; }
+      .cnt   { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.6; rx: 2; }
+      .err   { fill: #f8cecc; stroke: #b85450; stroke-width: 1.6; rx: 2; }
+      .pin   { fill: #f5f5f5; stroke: #666666; stroke-width: 1.4; rx: 2; }
+      .blk   { fill: #333333; font-size: 10.5px; font-weight: bold; }
+      .epin  { fill: #444444; font-size: 8.5px; font-weight: bold; }
+      .wlbl  { fill: #333333; font-size: 9px; font-weight: bold; }
+      .data  { fill: none; stroke: #333333; stroke-width: 2.0; }
+      .wctl  { fill: none; stroke: #333333; stroke-width: 1.2; stroke-dasharray: 4 2; }
+    </style>
+  </defs>
+
+  <text x="430" y="24" class="ttl">Controller Sub-Datapath — ERASE (0x20 / 0xD8 / 0xC7) (spi_flash_ctrl)</text>
+
+  <!-- Row 1: Address, Erase Type, TX Frame MUX, CS_REG -> CS# -->
+  <rect x="24" y="48" width="144" height="50" class="reg"/>
+  <text x="32" y="67" class="blk">START_ADDR (24b)</text>
+  <text x="32" y="87" class="epin">0x0009 (S/B align)</text>
+  <text x="160" y="65" class="epin" text-anchor="end">LD</text>
+
+  <rect x="196" y="48" width="154" height="50" class="reg"/>
+  <text x="204" y="67" class="blk">ER_TYPE (2b)</text>
+  <text x="204" y="87" class="epin">00:20 | 01:D8 | 10:C7</text>
+  <text x="342" y="65" class="epin" text-anchor="end">LD</text>
+  <text x="342" y="87" class="epin" text-anchor="end">Q</text>
+
+  <rect x="380" y="48" width="194" height="50" class="mux"/>
+  <text x="388" y="67" class="blk">TX_CMD_MUX (32b)</text>
+  <text x="388" y="87" class="epin">{06,0} | {cmd,START} | {05,0}</text>
+  <text x="566" y="65" class="epin" text-anchor="end">SEL</text>
+
+  <rect x="596" y="57" width="84" height="32" class="pin"/>
+  <text x="638" y="77" class="blk" text-anchor="middle">tx_din[31:0]</text>
+
+  <rect x="702" y="48" width="82" height="50" class="reg"/>
+  <text x="710" y="67" class="blk">CS_REG</text>
+  <text x="710" y="87" class="epin">rst=1</text>
+  <text x="778" y="67" class="epin" text-anchor="end">D</text>
+
+  <rect x="802" y="57" width="44" height="32" class="pin"/>
+  <text x="824" y="77" class="blk" text-anchor="middle">CS#</text>
+
+  <!-- Row 2: System-Clk Timeout Chain, TX & Hold Counters -->
+  <rect x="24" y="160" width="144" height="50" class="cnt"/>
+  <text x="32" y="179" class="blk">PRESC_CNT (16b)</text>
+  <text x="32" y="199" class="epin">MS_DIV=49999 (clk)</text>
+  <text x="160" y="177" class="epin" text-anchor="end">EN</text>
+  <text x="160" y="199" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="196" y="160" width="154" height="50" class="cnt"/>
+  <text x="204" y="179" class="blk">TIMEOUT_CNT (17b)</text>
+  <text x="204" y="199" class="epin">0..110,000 ms</text>
+  <text x="342" y="177" class="epin" text-anchor="end">INC</text>
+  <text x="342" y="199" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="380" y="160" width="168" height="50" class="op"/>
+  <text x="388" y="179" class="blk">CMP_TO (&gt;=)</text>
+  <text x="388" y="199" class="epin">500 | 2500 | 110000 ms</text>
+
+  <rect x="572" y="160" width="136" height="50" class="cnt"/>
+  <text x="580" y="179" class="blk">CNT_TX (6b)</text>
+  <text x="580" y="199" class="epin">==7 (tx8) | ==31 (tx32)</text>
+  <text x="700" y="177" class="epin" text-anchor="end">INC</text>
+  <text x="700" y="199" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="724" y="160" width="122" height="50" class="cnt"/>
+  <text x="732" y="179" class="blk">CNT_HOLD (3b)</text>
+  <text x="732" y="199" class="epin">HOLD=3 (60 ns)</text>
+  <text x="838" y="177" class="epin" text-anchor="end">INC</text>
+  <text x="838" y="199" class="epin" text-anchor="end">CLR</text>
+
+  <!-- Row 3: SR1 Bit Counter, WIP Tap, ERR_REG, MUX_DOUT -->
+  <rect x="24" y="280" width="144" height="50" class="cnt"/>
+  <text x="32" y="299" class="blk">CNT_WORD (6b)</text>
+  <text x="32" y="319" class="epin">== 8 (byte_done)</text>
+  <text x="160" y="297" class="epin" text-anchor="end">INC</text>
+  <text x="160" y="319" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="196" y="289" width="112" height="32" class="pin"/>
+  <text x="252" y="309" class="blk" text-anchor="middle">rx_dout[0]</text>
+
+  <rect x="336" y="280" width="144" height="50" class="err"/>
+  <text x="344" y="299" class="blk">ERR_REG (1b)</text>
+  <text x="344" y="319" class="epin">0x0017 | rst=0</text>
+  <text x="472" y="297" class="epin" text-anchor="end">SET</text>
+  <text x="472" y="319" class="epin" text-anchor="end">CLR</text>
+
+  <rect x="514" y="278" width="214" height="54" class="mux"/>
+  <text x="522" y="299" class="blk">MUX_DOUT (32b)</text>
+  <text x="522" y="319" class="epin">0x0015: BUSY | 0x0017: ERR</text>
+  <text x="720" y="299" class="epin" text-anchor="end">SEL</text>
+
+  <rect x="752" y="289" width="94" height="32" class="pin"/>
+  <text x="799" y="309" class="blk" text-anchor="middle">d_out[31:0]</text>
+
+  <!-- Thick Primary Data Buses -->
+  <path d="M 168,62 L 180,62 L 180,38 L 477,38 L 477,48" class="data" marker-end="url(#arr)"/>
+  <path d="M 350,73 L 380,73" class="data" marker-end="url(#arr)"/>
+  <path d="M 273,98 L 273,138 L 464,138 L 464,160" class="data" marker-end="url(#arr)"/>
+  <path d="M 574,73 L 596,73" class="data" marker-end="url(#arr)"/>
+  <path d="M 784,73 L 802,73" class="data" marker-end="url(#arr)"/>
+  <path d="M 168,185 L 196,185" class="data" marker-end="url(#arr)"/>
+  <path d="M 350,185 L 380,185" class="data" marker-end="url(#arr)"/>
+  <path d="M 480,305 L 514,305" class="data" marker-end="url(#arr)"/>
+  <path d="M 728,305 L 752,305" class="data" marker-end="url(#arr)"/>
+
+  <!-- Thin Grouped Control & Status Wires -->
+  <path d="M 310,98 L 310,124" class="wctl" marker-end="url(#arr)"/>
+  <text x="316" y="114" class="wlbl">chip_mode</text>
+
+  <path d="M 743,122 L 743,98" class="wctl" marker-end="url(#arr)"/>
+  <text x="749" y="116" class="wlbl">CS_N</text>
+
+  <path d="M 96,236 L 96,210" class="wctl" marker-end="url(#arr)"/>
+  <text x="102" y="230" class="wlbl">TO_EN, CLR_TO</text>
+
+  <path d="M 464,210 L 464,236" class="wctl" marker-end="url(#arr)"/>
+  <text x="470" y="230" class="wlbl">timeout_hit</text>
+
+  <path d="M 640,210 L 640,236" class="wctl" marker-end="url(#arr)"/>
+  <text x="646" y="230" class="wlbl">tx8, tx32</text>
+
+  <path d="M 785,210 L 785,236" class="wctl" marker-end="url(#arr)"/>
+  <text x="791" y="230" class="wlbl">hold_tc</text>
+
+  <path d="M 96,330 L 96,356" class="wctl" marker-end="url(#arr)"/>
+  <text x="102" y="350" class="wlbl">byte_done</text>
+
+  <path d="M 252,321 L 252,356" class="wctl" marker-end="url(#arr)"/>
+  <text x="258" y="350" class="wlbl">wip (=rx_dout[0])</text>
+
+  <path d="M 408,358 L 408,330" class="wctl" marker-end="url(#arr)"/>
+  <text x="414" y="352" class="wlbl">SET_ERR, LD_ER</text>
+
+  <path d="M 621,358 L 621,332" class="wctl" marker-end="url(#arr)"/>
+  <text x="627" y="352" class="wlbl">BUSY, {CSC&amp;rd, addr}</text>
+
+  <text x="430" y="438" class="ftr">Reuses spi_master (TX_SR, RX_SR, CLK_DIV, SCLK_GEN, MUX_MOSI) | TIMEOUT_CNT runs on clk independent of SCLK</text>
+</svg>

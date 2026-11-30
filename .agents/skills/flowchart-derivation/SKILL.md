@@ -1,59 +1,60 @@
 ---
 name: flowchart-derivation
 description: >-
-  [Design] Derives per-operation flowcharts, control algorithms, error detection and safe
-  recovery paths, and explicit hardware/software responsibility splits. Use when authoring
-  docs/01_specification/operation_flow.md or flowchart sections in docs/03_design.md.
+  [Design] Derives per-operation flowcharts, control algorithms, error paths, safe
+  recovery, and explicit hardware/software splits for Gate G2 (and SW sequence alignment
+  at G6). Use when authoring docs/01_specification/operation_flow.md or flowchart
+  sections of docs/03_design.md.
 ---
 
 # Flowchart Derivation (`flowchart-derivation`)
 
-## Propósito y alcance
+## Purpose & Scope
 
-Pertenece a la familia **Design**. Transforma los requisitos de comandos y el contrato arquitectónico en algoritmos operativos y diagramas de flujo sin ambigüedad para cada operación del controlador SPI-Flash, delimitando exactamente qué ejecuta el firmware (Canal 1) y qué ejecuta el hardware (Canal 2).
+Capability family: **Design** (primary for Gate **G2 — Algorithms**; SW sequence reference at **G6 — Firmware**). Translates command specifications and architectural contracts into unambiguous per-operation algorithms and flowcharts covering all 11 Flash commands, error paths, safe recovery, and explicit hardware/software partitioning.
 
-## Entradas requeridas
+## Required Inputs
 
-1. `docs/01_specification/flash_commands.md` (secuencia de bytes, dummy cycles y reglas de `CS#` para los 11 comandos).
-2. `docs/01_specification/csr_interface.md` y `docs/01_specification/soc_bus_interface.md`.
-3. `docs/01_specification/operation_flow.md` (flujos existentes).
-4. `docs/02_architecture.md` (bloques, buffers y handshakes disponibles).
+1. `docs/01_specification/flash_commands.md` and `references/spi_flash/` (opcodes, dummy cycles, `CS#` byte-boundary rules).
+2. `docs/01_specification/csr_interface.md` and `docs/01_specification/soc_bus_interface.md`.
+3. `docs/02_architecture.md` (approved G1 blocks, CSR map, buffers, and handshakes).
+4. `docs/01_specification/operation_flow.md` (existing flowcharts, if any).
 
-## Metodología paso a paso
+## Step-by-Step Methodology
 
-1. **Clasificación de operaciones**: agrupa los 11 comandos según su patrón de trama SPI:
-   - Solo opcode (1 byte): `WREN (06h)`, `WRDI (04h)`, `CHIP_ERASE (C7h)`.
-   - Opcode + 1 byte estado: `RDSR1 (05h)` (RX), `RDSR2 (35h)` (RX), `WRSR (01h)` (TX).
-   - Opcode + dirección 24 bits: `SECTOR_ERASE (20h)`, `BLOCK_ERASE (D8h)`.
-   - Opcode + dirección 24 bits + flujo TX/RX: `READ (03h)`, `FAST_READ (0Bh)` (con 1 byte dummy), `PAGE_PROGRAM (02h)`.
-2. **Partición explícita Hardware / Software**:
-   - Para cada operación, separa en dos carriles o columnas las acciones del **Firmware (CPU sobre MMIO)** y del **Controlador HW (FSM + SPI)**, incluyendo precondiciones obligatorias en Flash (p. ej. `WREN` y polling de `WIP=0` vía `RDSR1` antes de `PAGE_PROGRAM` / `ERASE` / `WRSR`).
-3. **Derivación paso a paso del flujo nominal**:
-   - Especifica condición de disparo, validación de parámetros (`ADDR`, `LEN`, estado `BUSY`), aserción de `CS#=0`, emisión MSB-first de opcode/dirección/dummy/datos, captura RX o drenado TX, terminación en frontera de byte (`RF-09`) y retorno `CS#=1`.
-4. **Derivación de rutas de error y recuperación segura**:
-   - Modela explícitamente: intento de inicio con `BUSY=1`, `LEN` fuera de rango (`0` o `>256`), TX FIFO underrun/overrun, RX FIFO overrun/empty-read, timeout (si aplica) y reset asíncrono en mitad de transacción.
-   - Define la acción de recuperación para cada error: cómo se levanta `CS#=1` de forma segura, qué flag de error (`ERR`) se activa y cómo vuelve el controlador a `IDLE`.
-5. **Mapeo hacia diseño detallado**:
-   - Etiqueta cada bloque de decisión y acción del flujo para que `datapath-designer` identifique registros/contadores/comparadores y `asm-fsm-designer` derive estados ASM.
+1. **Command Family Grouping**: Group all 11 supported SPI Flash commands by wire frame:
+   - Opcode only (1 byte): `WREN (06h)`, `WRDI (04h)`, `CHIP_ERASE (C7h)`.
+   - Opcode + 1 status byte: `RDSR1 (05h)` (RX), `RDSR2 (35h)` (RX), `WRSR (01h)` (TX).
+   - Opcode + 24-bit address: `SECTOR_ERASE (20h)`, `BLOCK_ERASE (D8h)`.
+   - Opcode + 24-bit address + payload stream: `READ (03h)`, `FAST_READ (0Bh)` (+ 1 dummy byte / 8 clocks), `PAGE_PROGRAM (02h)`.
+2. **Explicit HW / SW Responsibility Split**:
+   - Separate Channel 1 (**Firmware / CPU MMIO**) actions from Channel 2 (**Hardware FSM / SPI**) actions for every operation, including mandatory Flash preconditions (`WREN` before write/erase/WRSR, `WIP` polling via `RDSR1`, 256-byte page boundary rules).
+3. **Nominal Flow Derivation**:
+   - Define trigger condition, parameter validation (`ADDR`, `LEN`, `BUSY`), `CS#` assertion (`0`), MSB-first shift of opcode/address/dummy/data, RX capture or TX drain, byte-boundary `CS#` deassertion (`RF-09`), and completion signaling (`DONE` / `LAST` / `BUSY=0`).
+4. **Error Paths & Safe Recovery**:
+   - Model every fault: start requested while `BUSY=1`, invalid `LEN` (`0` or `>256`), TX FIFO underrun/overrun, RX FIFO empty-read/overrun, timeout (if enabled), and mid-transaction `rst`.
+   - Define deterministic recovery: safe `CS#=1` deassertion, `SCLK=0`, `ERR` flag latching, and return to `IDLE`.
+5. **Pre-Datapath / Pre-ASM Annotation**:
+   - Label decision nodes and operations cleanly so `datapath-designer` and `asm-fsm-designer` can derive structural resources and ASM states at `G3`.
 
-## Artefactos y formato de salida obligatorio
+## Mandatory Outputs & Format
 
-Produce o actualiza `docs/01_specification/operation_flow.md` y la sección de flowcharts de `docs/03_design.md` (más diagramas en `diagrams/design/flow_*.svg` cuando aplique) con:
+Produce or update `docs/01_specification/operation_flow.md`, the flowchart section of `docs/03_design.md`, and `diagrams/design/flow_*.svg` (following `svg-diagram-style`, as needed) with:
 
-1. **Tabla de partición HW/SW por operación**: `Paso | Actor (SW/HW) | Canal (MMIO/SPI) | Acción | CSR/Señal involucrada`.
-2. **Algoritmo / Flowchart completo por familia de operaciones** (cubriendo los 11 comandos, con nodos de inicio, decisión, transferencia, espera, fin y retorno a Idle).
-3. **Matriz de errores y recuperación**: `Condición de error | Cuándo ocurre | Detección | Efecto en CS#/SCLK/CSR | Ruta de recuperación a Idle`.
-4. **Checklist de precondiciones de Flash** (regla `WREN` + `WIP` para escritura/borrado y alineación de página de 256 bytes en `PAGE_PROGRAM`).
+1. **HW/SW Split Table per Operation**: `Step | Actor (SW/HW) | Channel (MMIO/SPI) | Action | CSR / Signal`.
+2. **Complete Flowcharts / Algorithms** covering all 11 commands (start, decisions, loops, waits, completion, and return to `IDLE`).
+3. **Error & Recovery Matrix**: `Error Condition | Trigger Context | Detection | Impact on CS#/SCLK/CSR | Recovery Path to IDLE`.
+4. **Flash Precondition Checklist** (`WREN`, `WIP` polling, 256-byte page wrap rules).
 
-## Criterios de calidad y validación
+## Quality & Validation Criteria
 
-- Todo nodo de decisión tiene salidas mutuamente excluyentes y exhaustivas (sin ramas colgantes).
-- Toda operación termina explícitamente en `CS# = 1`, `SCLK = 0` y estado Idle observable por firmware.
-- Se respeta la terminación exacta en frontera de byte exigida por `RF-09` para `WREN`, `WRSR`, `PAGE_PROGRAM`, `SECTOR_ERASE`, `BLOCK_ERASE` y `CHIP_ERASE`.
-- No existe ambigüedad sobre si el polling de `WIP` tras programar/borrar lo hace el firmware o una secuencia hardware.
+- Every decision diamond has mutually exclusive, exhaustive exit branches (no dangling edges).
+- Every nominal and error path returns cleanly to `IDLE` with `CS#=1` and `SCLK=0`.
+- Byte-boundary `CS#` termination (`RF-09`) is explicitly enforced for `WREN`, `WRSR`, `PAGE_PROGRAM`, `SECTOR_ERASE`, `BLOCK_ERASE`, and `CHIP_ERASE`.
+- HW vs. SW ownership of `WREN` and `WIP` polling is unambiguous.
 
-## Restricciones y antipatrones
+## Constraints & Anti-Patterns
 
-- **Prohibido** dejar lazos infinitos sin condición de salida, timeout o salida por reset/error.
-- **Prohibido** omitir `FAST_READ` dummy byte (8 ciclos) o mezclar orden LSB/MSB.
-- **Antipatrón**: dibujar un diagrama conceptual de alto nivel que oculta cómo se sincronizan la CPU y la FSM durante transferencias multibyte.
+- **Forbidden**: Unbounded wait loops with no exit, error, or reset recovery path.
+- **Forbidden**: Omitting the 8-clock dummy byte on `FAST_READ (0Bh)` or violating MSB-first bit order.
+- **Anti-Pattern**: Drawing high-level conceptual diagrams that omit how CPU MMIO polling/reads synchronize with multi-byte SPI transfers.

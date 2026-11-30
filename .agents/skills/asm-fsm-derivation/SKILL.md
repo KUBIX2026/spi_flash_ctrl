@@ -1,60 +1,46 @@
 ---
 name: asm-fsm-derivation
 description: >-
-  [Design] Derives formal Algorithmic State Machine (ASM) charts, FSM transition tables,
-  cycle-by-cycle control actions, and SPI Mode 0 timing semantics. Use when authoring
-  docs/03_design.md (asm.md, fsm.md) or auditing control state machines pre-RTL.
+  [Design] Derives concise Algorithmic State Machine (ASM) charts with grouped control
+  signals, compact state/transition tables, and SPI Mode 0 timing verification for Gate G3.
+  Use when authoring docs/03_design.md or diagrams/design/asm_*.svg.
 ---
 
 # ASM / FSM Derivation (`asm-fsm-derivation`)
 
-## Propósito y alcance
+## Purpose & Scope
 
-Pertenece a la familia **Design**. Especifica formalmente las máquinas de estado algorítmicas (ASM) y tablas FSM del controlador (`spi_flash_ctrl` y `spi_master`), fijando estados, transiciones, salidas Moore/Mealy, señales de control activas por ciclo y la semántica temporal exacta de `clk`, `SCLK`, `MOSI`, `MISO` y `CS#` en SPI Mode 0.
+Capability family: **Design** (Gate **G3 — Datapath + ASM**). Derives clean, scannable ASM charts and FSM tables using **grouped control signals** (Camargo §1.3) and verifiable SPI Mode 0 (`CPOL=0, CPHA=0`) cycle semantics.
 
-## Entradas requeridas
+## Required Inputs
 
-1. `docs/01_specification/spi_protocol.md` (reglas de temporización Mode 0 `CPOL=0, CPHA=0`).
-2. `docs/01_specification/operation_flow.md` y flowcharts aprobados.
-3. Especificación del datapath producida con `datapath-derivation` (tablas de registros, contadores, banderas de estado y señales de control).
+1. `docs/01_specification/spi_protocol.md` (Mode 0 `CPOL=0, CPHA=0`, `CLK_DIV`).
+2. Approved G2 flowcharts (`docs/01_specification/operation_flow.md`).
+3. Modular datapath & grouped control/status tables from `datapath-derivation`.
 
-## Metodología paso a paso
+## Step-by-Step Methodology
 
-1. **Partición de control jerárquico (`RNF-10`)**:
-   - Define la FSM de alto nivel (`spi_flash_ctrl`: secuencia de transacción CSR/opcode/address/dummy/data/error/done).
-   - Define la FSM de bajo nivel (`spi_master`: generación síncrona de `SCLK` con `CLK_DIV`, desplazamiento MSB-first en flanco de bajada de `SCLK` y muestreo de `MISO` en flanco de subida de `SCLK`).
-2. **Definición de estados y codificación**:
-   - Lista todos los estados con nombre simbólico, propósito, valor de reset (`IDLE`, con `CS#=1`, `SCLK=0`, `MOSI=0` según `RNF-12`) y estrategia de codificación (`localparam` binario/one-hot).
-3. **Derivación de la carta ASM y tabla de transiciones**:
-   - Para cada estado: define salidas incondicionales (cajas de estado / Moore), decisiones en orden de prioridad (rombos sobre banderas del datapath), salidas condicionales (cajas condicionales / Mealy) y estado siguiente.
-   - Asegura asignaciones por defecto en todas las salidas combinacionales para evitar latches implícitos.
-4. **Verificación de semántica temporal ciclo a ciclo**:
-   - Traza exactamente en qué ciclo de `clk` se carga `shift_tx`, cae `CS#`, sube/baja `SCLK`, cambia `MOSI` (flanco de bajada de `SCLK` o setup previo al primer flanco de subida), se muestrea `MISO` (flanco de subida de `SCLK`), y sube `CS#` en frontera de byte (`RF-09`).
-5. **Análisis de completitud y ausencia de bloqueos**:
-   - Verifica que todo estado sea alcanzable desde el reset, tenga transición de salida garantizada (sin deadlocks ante errores o `LEN=0`/timeout), y vuelva a estado seguro ante `rst=1`.
+1. **Dense State Encoding & Reset Safety**:
+   - Define symbolic states (`localparam`), minimal binary encoding (no unreachable states where avoidable), and async reset state (`S_IDLE`: `CS#=1, SCLK=0, MOSI=0`, `BUSY=0`).
+   - Prefer combinational Moore decodes (`BUSY`, `WORD_RDY`, `LAST`) from `state` over redundant status flip-flops to avoid 1-cycle MMIO lag and save LUTs (`RNF-06`).
+2. **Circular FSM Diagram with Grouped Signals (`diagrams/design/asm_<op>.svg`)**:
+   - Represent each state as a **circle (`<circle>`)** containing the state name, binary code, and active Moore outputs (footer states unlisted outputs default to `0`).
+   - Connect states with clean directed arrows labeled `condition / MEALY_ACTION` using **short grouped Mealy signals** (`INIT`, `SH_TX`, `CAP_RX`, `NEXT_WORD`, `LD_LAST`, `INC_HOLD`, `SET_ERR`).
+3. **SPI Mode 0 Worst-Case Timing Check (`CLK_DIV = 0`)**:
+   - Verify `CS#` setup (`t_SLCH >= 5 ns`) via dedicated assert cycle (`S_CS_ASSERT` or equivalent) before first `SCLK ↑`.
+   - Verify `MOSI` setup before `SCLK ↑`, shift on `sclk_fall`, `MISO` capture on `sclk_rise`, `SCLK = 0` stop alignment before pause/`CS#` deselect, and `t_SHSL2 >= 50 ns` hold cycles.
 
-## Artefactos y formato de salida obligatorio
+## Mandatory Outputs & Format (Compact, English-Only)
 
-Produce o actualiza `docs/03_design.md` (`asm.md`, `fsm.md`) y diagramas en `diagrams/design/` con:
+In `docs/03_design.md` (in English) and `diagrams/design/asm_<op>.svg`:
 
-1. **Lista de estados y codificación** (para `spi_flash_ctrl` y `spi_master`).
-2. **Tabla completa de transiciones y acciones ASM**:
-   - Columnas: `Estado actual | Salidas Moore (incondicionales) | Condición de transición | Salidas Mealy (condicionales) | Estado siguiente`.
-3. **Tabla de semántica temporal Mode 0**:
-   - Relación exacta entre `clk`, `clk_div_tc`, flanco de subida/bajada de `SCLK`, setup/hold de `MOSI` y captura de `MISO` para el bit 7 (primer bit tras `CS#=0`) hasta el bit 0 y desasertación de `CS#`.
-4. **Verificación de consistencia con Datapath**:
-   - Confirmación de que cada señal de control usada en la ASM existe en la tabla de señales de control del datapath y cada condición de transición proviene de una bandera o entrada declarada.
+1. **Compact States & Transitions Table**:
+   - Columns: `State (bin) | Active Moore (others = 0) | Condition → Mealy Action → Next State`
+   - Covers 100% of states and boolean branches concisely in one table (no duplicated state-only + transition-only tables unless module count requires it).
+2. **Key-Cycle Mode 0 Timing Table** (compact `5–8` rows):
+   - Traces critical transitions (`Validate`, `CS# assert`, first/last TX bit, first/last RX bit, `CS# deselect` hold) with margins against W25Q128JV specs at `CLK_DIV=0, f_sys=50 MHz`.
 
-## Criterios de calidad y validación
+## Constraints & Anti-Patterns
 
-- Todas las condiciones que salen de un mismo estado son mutuamente excluyentes y cubren el 100 % del espacio booleano (rama `else` explícita).
-- En `IDLE` tras `rst=1`, se garantiza `CS#=1`, `SCLK=0`, `MOSI=0` (`RNF-12`).
-- El primer bit MSB está estable en `MOSI` antes del primer flanco de subida de `SCLK` (SPI Mode 0).
-- `CS#` solo regresa a `1` cuando el último bit del último byte ha completado su semiciclo final y `SCLK` está en `0` (`RF-09`).
-- No existen estados inalcanzables ni trampas sin salida ante `STATUS.ERR`.
-
-## Restricciones y antipatrones
-
-- **Prohibido** muestrear o cambiar datos usando `posedge SCLK` o `negedge SCLK` en un `always` (`RNF-03`); toda transición usa `posedge clk` con habilitadores síncronos.
-- **Prohibido** modificar señales de control sin declararlas previamente en el datapath.
-- **Antipatrón**: dejar condiciones de transición ambiguas ("cuando termine SPI") sin referenciar la bandera exacta (`spi_done`, `bit_cnt_tc`, etc.).
+- **Forbidden**: Using `posedge SCLK` or `negedge SCLK` (`RNF-03`); inferring latches; leaving deadlocks or unguarded `t_SLCH = 0` at `CLK_DIV=0`.
+- **Anti-Pattern**: Listing 8+ fine-grained micro-strobes inside every ASM conditional oval instead of grouped signals.

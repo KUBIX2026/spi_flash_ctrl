@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1350" width="100%" height="100%">
+  <defs>
+    <style>
+      .title { font-family: 'Arial', sans-serif; font-size: 14px; font-weight: bold; fill: #333; }
+      .sec-hdr { font-family: 'Arial', sans-serif; font-size: 11.5px; font-weight: bold; fill: #555; }
+      .sub-hdr { font-family: 'Arial', sans-serif; font-size: 10.5px; font-weight: bold; fill: #555; }
+      .legend-text { font-family: 'Arial', sans-serif; font-size: 10.5px; fill: #333; }
+      .nt { font-family: 'Arial', sans-serif; font-size: 11px; fill: #333; text-anchor: middle; }
+      .nt-b { font-family: 'Arial', sans-serif; font-size: 11px; font-weight: bold; fill: #333; text-anchor: middle; }
+      .nt-sm { font-family: 'Arial', sans-serif; font-size: 9.8px; fill: #555; text-anchor: middle; }
+      .lbl-yes { font-family: 'Arial', sans-serif; font-size: 10.5px; font-weight: bold; fill: #2d7a3e; }
+      .lbl-no { font-family: 'Arial', sans-serif; font-size: 10.5px; font-weight: bold; fill: #b85450; }
+      .lbl-aux { font-family: 'Arial', sans-serif; font-size: 10px; fill: #666; }
+      .footer-text { font-family: 'Arial', sans-serif; font-size: 10px; font-style: italic; fill: #666; }
+
+      .cpu { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.5; rx: 6; }
+      .mod { fill: #d5e8d4; stroke: #82b366; stroke-width: 1.5; rx: 6; }
+      .flg { fill: #f8cecc; stroke: #b85450; stroke-width: 1.5; rx: 6; }
+      .dec { fill: #fff2cc; stroke: #d6b656; stroke-width: 1.5; stroke-linejoin: round; }
+      .term { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.5; rx: 16; }
+      .bit-cmd { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.5; rx: 4; }
+      .bit-addr { fill: #ffe6cc; stroke: #d79b00; stroke-width: 1.5; rx: 4; }
+      .bit-dum { fill: #e1d5e7; stroke: #9673a6; stroke-width: 1.5; rx: 4; }
+
+      .flow { fill: none; stroke: #333333; stroke-width: 1.6; marker-end: url(#arr); }
+      .flow-dash { fill: none; stroke: #333333; stroke-width: 1.6; stroke-dasharray: 5 3; marker-end: url(#arr); }
+      .flow-join { fill: none; stroke: #333333; stroke-width: 1.6; }
+    </style>
+
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1.5 L10,5 L0,8.5 Z" fill="#333333"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="430" y="24" text-anchor="middle" class="title">FAST_READ (0x0B) Operation — Hardware / Software Flowchart (8 Dummy Cycles)</text>
+
+  <!-- Compact Legend Row -->
+  <g transform="translate(155, 40)">
+    <rect x="0" y="0" width="22" height="14" class="term" rx="7"/>
+    <text x="28" y="11" class="legend-text">Start / End</text>
+
+    <rect x="108" y="0" width="20" height="14" class="cpu" rx="3"/>
+    <text x="134" y="11" class="legend-text">CPU (SW)</text>
+
+    <rect x="212" y="0" width="20" height="14" class="mod" rx="3"/>
+    <text x="238" y="11" class="legend-text">Module (HW)</text>
+
+    <rect x="330" y="0" width="20" height="14" class="flg" rx="3"/>
+    <text x="356" y="11" class="legend-text">Status Flags</text>
+
+    <polygon points="452,0 464,7 452,14 440,7" class="dec"/>
+    <text x="472" y="11" class="legend-text">Decision</text>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- ROW 1: STAGE 1 (LEFT: X=20..420) & STAGE 2 (RIGHT: X=450..840)          -->
+  <!-- ======================================================================= -->
+
+  <!-- Stage 1 Header -->
+  <text x="220" y="76" text-anchor="middle" class="sec-hdr">1. Initialization &amp; Request Validation</text>
+  <line x1="20" y1="84" x2="420" y2="84" stroke="#bbb" stroke-width="1"/>
+
+  <rect x="60" y="96" width="220" height="32" class="term"/>
+  <text x="170" y="116" class="nt-b">Start: IDLE (BUSY = 0, CS# = 1)</text>
+  <path d="M170,128 L170,142" class="flow"/>
+
+  <rect x="30" y="144" width="280" height="40" class="cpu"/>
+  <text x="170" y="160" class="nt-b">CPU writes START_ADDR &amp; END_ADDR</text>
+  <text x="170" y="175" class="nt-sm">0x0009 (start_addr[23:0]), 0x0008 (end_addr[23:0])</text>
+  <path d="M170,184 L170,198" class="flow"/>
+
+  <rect x="30" y="200" width="280" height="38" class="cpu"/>
+  <text x="170" y="216" class="nt-b">CPU writes FAST_READ_CMD (0x0006)</text>
+  <text x="170" y="230" class="nt-sm">(ignored if BUSY = 1)</text>
+  <path d="M170,238 L170,254" class="flow"/>
+
+  <polygon points="170,256 266,292 170,328 74,292" class="dec"/>
+  <text x="170" y="296" class="nt-b">end_addr ≥ start_addr?</text>
+
+  <path d="M266,292 L292,292" class="flow"/>
+  <text x="279" y="284" text-anchor="middle" class="lbl-no">No</text>
+  <rect x="294" y="264" width="124" height="56" class="flg"/>
+  <text x="356" y="282" class="nt-b">ERR = 1 (0x0017)</text>
+  <text x="356" y="297" class="nt-sm">BUSY = 0, CS# = 1</text>
+  <text x="356" y="311" class="nt-sm">Return to IDLE</text>
+
+  <path d="M170,328 L170,348" class="flow"/>
+  <text x="182" y="342" class="lbl-yes">Yes</text>
+
+  <rect x="30" y="350" width="280" height="32" class="flg"/>
+  <text x="170" y="370" class="nt-b">BUSY=1 | ERR=0 | FAST_MODE=1 | LAST=0</text>
+  <path d="M170,382 L170,396" class="flow"/>
+
+  <rect x="30" y="398" width="280" height="44" class="mod"/>
+  <text x="170" y="416" class="nt-b">total_bytes[24:0] = end_addr - start_addr + 1</text>
+  <text x="170" y="432" class="nt-sm">total_bits[27:0] = total_bytes &lt;&lt; 3</text>
+  <path d="M170,442 L170,456" class="flow"/>
+
+  <rect x="30" y="458" width="280" height="44" class="mod"/>
+  <text x="170" y="476" class="nt-b">tx_bit_cnt = 0 | rx_total_bit_cnt = 0</text>
+  <text x="170" y="492" class="nt-b">word_bit_cnt = 0 | rx_shift_reg = 0</text>
+  <path d="M170,502 L170,516" class="flow"/>
+
+  <rect x="30" y="518" width="280" height="40" class="mod"/>
+  <text x="170" y="534" class="nt-b">Assert CS# = 0 (t_SLCH ≥ 5 ns)</text>
+  <text x="170" y="549" class="nt-sm">Enable SCLK (Mode 0: CPOL=0, CPHA=0)</text>
+
+  <!-- Stage 2 Header -->
+  <text x="645" y="76" text-anchor="middle" class="sec-hdr">2. SPI TX (0x0B + Addr) &amp; 8 Dummy Clocks</text>
+  <line x1="450" y1="84" x2="840" y2="84" stroke="#bbb" stroke-width="1"/>
+
+  <!-- 40-cycle TX + Dummy frame -->
+  <g transform="translate(475, 100)">
+    <rect x="0" y="0" width="84" height="36" class="bit-cmd"/>
+    <text x="42" y="15" class="nt-b">CMD: 0x0B</text>
+    <text x="42" y="29" class="nt-sm">clk 0..7</text>
+
+    <rect x="88" y="0" width="166" height="36" class="bit-addr"/>
+    <text x="171" y="15" class="nt-b">start_addr_reg[23:0]</text>
+    <text x="171" y="29" class="nt-sm">clk 8..31</text>
+
+    <rect x="258" y="0" width="96" height="36" class="bit-dum"/>
+    <text x="306" y="15" class="nt-b">DUMMY (0)</text>
+    <text x="306" y="29" class="nt-sm">clk 32..39</text>
+
+    <text x="177" y="50" class="lbl-aux" text-anchor="middle">40 SCLK cycles total (MISO uncaptured during dummy)</text>
+  </g>
+
+  <!-- Load TX shift reg -->
+  <rect x="505" y="168" width="304" height="42" class="mod"/>
+  <text x="657" y="185" class="nt-b">Load 32-bit TX shift register:</text>
+  <text x="657" y="200" class="nt-sm">tx_shift_reg = {0x0B, start_addr_reg[23:0]}</text>
+  <path d="M657,210 L657,228" class="flow"/>
+
+  <!-- Shift 32 bits -->
+  <rect x="505" y="230" width="304" height="44" class="mod"/>
+  <text x="657" y="248" class="nt-b">Drive MOSI = tx_shift_reg[31] (shift on SCLK ↓)</text>
+  <text x="657" y="263" class="nt-sm">Generate 1 Mode 0 SCLK pulse</text>
+  <path d="M657,274 L657,292" class="flow"/>
+
+  <!-- Decision tx_bit_cnt == 31? -->
+  <polygon points="657,294 745,326 657,358 569,326" class="dec"/>
+  <text x="657" y="330" class="nt-b">tx_bit_cnt == 31?</text>
+
+  <path d="M569,326 L476,326 L476,252 L503,252" class="flow"/>
+  <text x="518" y="318" text-anchor="middle" class="lbl-no">No</text>
+  <text x="464" y="290" text-anchor="middle" class="lbl-aux" transform="rotate(-90 464 290)">tx_bit_cnt++</text>
+
+  <path d="M657,358 L657,384" class="flow"/>
+  <text x="669" y="374" class="lbl-yes">Yes (32 bits; cnt = 0)</text>
+
+  <!-- Phase 2b: Explicit 8 Dummy Clocks -->
+  <rect x="505" y="386" width="304" height="50" class="term" rx="6"/>
+  <text x="657" y="404" class="nt-b">Dummy Cycle: MOSI = 0, CS# = 0, SCLK active</text>
+  <text x="657" y="420" class="nt-sm">MISO ignored (rx_shift_reg / rx_cnts stay 0)</text>
+  <path d="M657,436 L657,454" class="flow"/>
+
+  <polygon points="657,456 745,488 657,520 569,488" class="dec"/>
+  <text x="657" y="492" class="nt-b">dum_cnt == 7?</text>
+
+  <path d="M569,488 L476,488 L476,411 L503,411" class="flow"/>
+  <text x="518" y="480" text-anchor="middle" class="lbl-no">No</text>
+  <text x="464" y="450" text-anchor="middle" class="lbl-aux" transform="rotate(-90 464 450)">dum_cnt++</text>
+  <text x="669" y="542" class="lbl-yes">Yes (40 clk done → MISO)</text>
+
+  <!-- ======================================================================= -->
+  <!-- ROW 2: STAGE 3 — SPI RX (MISO) & CPU HANDOFF (Y=620..1310)              -->
+  <!-- ======================================================================= -->
+  <text x="430" y="636" text-anchor="middle" class="sec-hdr">3. SPI RX (MISO) &amp; CPU Handoff (Shared with READ 0x03)</text>
+  <line x1="20" y1="644" x2="840" y2="644" stroke="#bbb" stroke-width="1"/>
+
+  <rect x="255" y="660" width="350" height="58" class="mod"/>
+  <text x="430" y="677" class="nt-b">Sample MISO on SCLK ↑ (1st valid bit on clk 40):</text>
+  <text x="430" y="692" class="nt-sm">rx_shift_reg = {rx_shift_reg[30:0], MISO}</text>
+  <text x="430" y="707" class="nt-b">word_bit_cnt++   |   rx_total_bit_cnt++</text>
+  <path d="M430,718 L430,738" class="flow"/>
+
+  <polygon points="430,740 564,778 430,816 296,778" class="dec"/>
+  <text x="430" y="775" class="nt-b">rx_total_bit_cnt == total_bits?</text>
+  <text x="430" y="789" class="nt-sm">(includes newly captured bit)</text>
+
+  <!-- ==================== BRANCH A: INTERMEDIATE WORD ====================== -->
+  <path d="M296,778 L225,778 L225,834" class="flow"/>
+  <text x="260" y="769" text-anchor="middle" class="lbl-no">No</text>
+  <text x="225" y="826" text-anchor="middle" class="sub-hdr">Branch A — Intermediate 32-bit Word</text>
+
+  <polygon points="225,840 321,876 225,912 129,876" class="dec"/>
+  <text x="225" y="880" class="nt-b">word_bit_cnt == 32?</text>
+
+  <path d="M129,876 L46,876" class="flow-join"/>
+  <text x="88" y="868" text-anchor="middle" class="lbl-no">No</text>
+
+  <path d="M225,912 L225,936" class="flow"/>
+  <text x="235" y="929" class="lbl-yes">Yes (4 B)</text>
+
+  <rect x="85" y="938" width="280" height="38" class="mod"/>
+  <text x="225" y="954" class="nt-b">Wait SCLK ↓ (0) | Pause SCLK</text>
+  <text x="225" y="969" class="nt-sm">(keep CS# = 0)</text>
+  <path d="M225,976 L225,990" class="flow"/>
+
+  <rect x="85" y="992" width="280" height="38" class="flg"/>
+  <text x="225" y="1008" class="nt-b">WORD_RDY = 1 (0x0010)</text>
+  <text x="225" y="1023" class="nt-sm">d_out stable on 0x0011 (= rx_shift_reg)</text>
+  <path d="M225,1030 L225,1048" class="flow"/>
+
+  <polygon points="225,1050 341,1086 225,1122 109,1086" class="dec"/>
+  <text x="225" y="1082" class="nt-b">CPU read 0x0011?</text>
+  <text x="225" y="1097" class="nt-sm">(CSC=1, rd=1, addr=0x0011)</text>
+
+  <path d="M341,1086 L380,1086 L380,1039 L227,1039" class="flow"/>
+  <text x="360" y="1078" text-anchor="middle" class="lbl-no">No</text>
+
+  <path d="M225,1122 L225,1144" class="flow"/>
+  <text x="235" y="1137" class="lbl-yes">Yes (consumed)</text>
+
+  <rect x="85" y="1146" width="280" height="44" class="mod"/>
+  <text x="225" y="1164" class="nt-b">rx_shift_reg = 0 | word_bit_cnt = 0</text>
+  <text x="225" y="1180" class="nt-sm">Resume SCLK (from 0)</text>
+  <path d="M225,1190 L225,1202" class="flow"/>
+
+  <rect x="85" y="1204" width="280" height="30" class="flg"/>
+  <text x="225" y="1223" class="nt-b">WORD_RDY = 0</text>
+
+  <path d="M225,1234 L225,1254 L46,1254 L46,689 L253,689" class="flow"/>
+  <text x="34" y="972" text-anchor="middle" class="lbl-aux" transform="rotate(-90 34 972)">Continue MISO RX</text>
+
+  <!-- ==================== BRANCH B: FINAL WORD & CLOSE ===================== -->
+  <path d="M564,778 L645,778 L645,834" class="flow"/>
+  <text x="605" y="769" text-anchor="middle" class="lbl-yes">Yes (done)</text>
+  <text x="645" y="826" text-anchor="middle" class="sub-hdr">Branch B — Final Word &amp; Safe Close</text>
+
+  <rect x="495" y="840" width="300" height="58" class="mod"/>
+  <text x="645" y="858" class="nt-b">Wait SCLK ↓ (0) | Stop SCLK</text>
+  <text x="645" y="874" class="nt-sm">Deassert CS# = 1 (enforce t_SHSL2 ≥ 50 ns)</text>
+  <text x="645" y="890" class="nt-b">valid_bytes = word_bit_cnt &gt;&gt; 3  (1..4)</text>
+  <path d="M645,898 L645,918" class="flow"/>
+
+  <rect x="495" y="920" width="300" height="50" class="flg"/>
+  <text x="645" y="937" class="nt-b">LAST = 1 (0x0012)</text>
+  <text x="645" y="952" class="nt-sm">0x0013 (valid_bytes) &amp; 0x0014 (rx_shift_reg)</text>
+  <text x="645" y="964" class="nt-sm">both combinatorially readable</text>
+  <path d="M645,970 L645,994" class="flow"/>
+
+  <polygon points="645,996 765,1038 645,1080 525,1038" class="dec"/>
+  <text x="645" y="1033" class="nt-b">CPU read 0x0014 (RX_LAST)?</text>
+  <text x="645" y="1048" class="nt-sm">(0x0013 read is non-destructive)</text>
+
+  <path d="M765,1038 L816,1038 L816,983 L647,983" class="flow"/>
+  <text x="790" y="1030" text-anchor="middle" class="lbl-no">No</text>
+
+  <path d="M645,1080 L645,1106" class="flow"/>
+  <text x="655" y="1097" class="lbl-yes">Yes (closed)</text>
+
+  <rect x="495" y="1108" width="300" height="44" class="mod"/>
+  <text x="645" y="1126" class="nt-b">Reset internal counters &amp; registers</text>
+  <text x="645" y="1142" class="nt-sm">(tx/rx/word_cnt, rx_shift_reg, addr, total_bytes)</text>
+  <path d="M645,1152 L645,1168" class="flow"/>
+
+  <rect x="495" y="1170" width="300" height="30" class="flg"/>
+  <text x="645" y="1189" class="nt-b">LAST = 0   |   BUSY = 0</text>
+  <path d="M645,1200 L645,1218" class="flow"/>
+
+  <rect x="515" y="1220" width="260" height="34" class="term"/>
+  <text x="645" y="1241" class="nt-b">Done: IDLE (await next command)</text>
+
+  <!-- INTER-STAGE CONNECTORS -->
+  <path d="M170,558 L170,584 L438,584 L438,189 L503,189" class="flow-dash"/>
+  <path d="M657,520 L657,689 L607,689" class="flow-dash"/>
+
+  <!-- Footer -->
+  <text x="430" y="1330" text-anchor="middle" class="footer-text">SPI Mode 0 (CPOL=0, CPHA=0). 8 dummy clocks force MOSI=0 and ignore MISO; 0x0013 is non-destructive; 0x0014 closes.</text>
+</svg>
