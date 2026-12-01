@@ -29,6 +29,8 @@
       <path d="M0,1.5 L10,5 L0,8.5 Z" fill="#333333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="859" height="1279" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Title -->
   <text x="430" y="24" text-anchor="middle" class="title">ERASE (0x20 / 0xD8 / 0xC7) Operations — Hardware / Software Flowchart</text>
@@ -62,13 +64,13 @@
   <path d="M180,128 L180,142" class="flow"/>
 
   <rect x="30" y="144" width="300" height="38" class="cpu"/>
-  <text x="180" y="160" class="nt-b">CPU writes START_ADDR (0x0009)</text>
+  <text x="180" y="160" class="nt-b">CPU writes START_ADDR (0x0018)</text>
   <text x="180" y="174" class="nt-sm">(aligned for Sector/Block; ignored for Chip)</text>
   <path d="M180,182 L180,196" class="flow"/>
 
   <rect x="30" y="198" width="300" height="44" class="cpu"/>
   <text x="180" y="215" class="nt-b">CPU triggers Erase command (~BUSY):</text>
-  <text x="180" y="231" class="nt-sm">0x0020 (Sector) | 0x0021 (Block) | 0x0030 (Chip)</text>
+  <text x="180" y="231" class="nt-sm">0x003C (Sector) | 0x0040 (Block) | 0x0044 (Chip)</text>
   <path d="M180,242 L180,258" class="flow"/>
 
   <rect x="30" y="260" width="300" height="40" class="flg"/>
@@ -214,11 +216,11 @@
   <path d="M645,1076 L645,1096" class="flow"/>
 
   <rect x="495" y="1098" width="300" height="32" class="flg"/>
-  <text x="645" y="1118" class="nt-b">ERR = 1 (0x0017)   |   BUSY = 0</text>
+  <text x="645" y="1118" class="nt-b">ERR = 1 (0x0038)   |   BUSY = 0</text>
   <path d="M645,1130 L645,1150" class="flow"/>
 
   <rect x="495" y="1152" width="300" height="34" class="term"/>
-  <text x="645" y="1173" class="nt-b">Done (Error): IDLE (CPU polls 0x0017)</text>
+  <text x="645" y="1173" class="nt-b">Done (Error): IDLE (CPU polls 0x0038)</text>
 
   <!-- INTER-STAGE CONNECTORS -->
   <path d="M180,562 L180,578 L438,578 L438,176 L493,176" class="flow-dash"/>

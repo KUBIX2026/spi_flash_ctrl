@@ -4,6 +4,8 @@
       <path d="M0,0 L10,5 L0,10 Z" fill="#333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="519" height="579" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <rect x="60" y="20" width="400" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
   <text x="260" y="50" text-anchor="middle" font-family="Arial" font-size="15" font-weight="bold">128 Mbit SPI NOR Flash</text>

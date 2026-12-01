@@ -12,6 +12,8 @@
       <path d="M0,0 L9,4 L0,8 Z" fill="#333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="979" height="179" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Título -->
   <text x="490" y="26" text-anchor="middle" class="title">Top-down methodology — flowchart → ASM → RTL → hardware</text>

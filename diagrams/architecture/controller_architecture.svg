@@ -18,6 +18,8 @@
       .wctl  { fill: none; stroke: #333333; stroke-width: 1.2; stroke-dasharray: 4 2; }
     </style>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="839" height="389" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <text x="420" y="24" class="ttl">Controller Architecture — perip_spiflash Modular Decomposition (RNF-10)</text>
 

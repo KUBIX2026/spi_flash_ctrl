@@ -30,6 +30,8 @@
       <path d="M0,1.5 L10,5 L0,8.5 Z" fill="#333333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="859" height="1279" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Title -->
   <text x="430" y="24" text-anchor="middle" class="title">READ (0x03) Operation — Hardware / Software Flowchart</text>
@@ -68,12 +70,12 @@
   <!-- CPU writes START & END -->
   <rect x="30" y="144" width="280" height="40" class="cpu"/>
   <text x="170" y="160" class="nt-b">CPU writes START_ADDR &amp; END_ADDR</text>
-  <text x="170" y="175" class="nt-sm">0x0009 (start_addr[23:0]), 0x0008 (end_addr[23:0])</text>
+  <text x="170" y="175" class="nt-sm">0x0018 (start_addr[23:0]), 0x0014 (end_addr[23:0])</text>
   <path d="M170,184 L170,198" class="flow"/>
 
   <!-- CPU writes READ_CMD -->
   <rect x="30" y="200" width="280" height="38" class="cpu"/>
-  <text x="170" y="216" class="nt-b">CPU writes READ_CMD (addr = 0x0007)</text>
+  <text x="170" y="216" class="nt-b">CPU writes READ_CMD (addr = 0x0010)</text>
   <text x="170" y="230" class="nt-sm">(ignored if BUSY = 1)</text>
   <path d="M170,238 L170,254" class="flow"/>
 
@@ -85,7 +87,7 @@
   <path d="M266,292 L292,292" class="flow"/>
   <text x="279" y="284" text-anchor="middle" class="lbl-no">No</text>
   <rect x="294" y="264" width="124" height="56" class="flg"/>
-  <text x="356" y="282" class="nt-b">ERR = 1 (0x0017)</text>
+  <text x="356" y="282" class="nt-b">ERR = 1 (0x0038)</text>
   <text x="356" y="297" class="nt-sm">BUSY = 0, CS# = 1</text>
   <text x="356" y="311" class="nt-sm">Return to IDLE</text>
 
@@ -194,14 +196,14 @@
   <path d="M225,946 L225,960" class="flow"/>
 
   <rect x="85" y="962" width="280" height="38" class="flg"/>
-  <text x="225" y="978" class="nt-b">WORD_RDY = 1 (0x0010)</text>
-  <text x="225" y="993" class="nt-sm">d_out stable on 0x0011 (= rx_shift_reg)</text>
+  <text x="225" y="978" class="nt-b">WORD_RDY = 1 (0x001C)</text>
+  <text x="225" y="993" class="nt-sm">d_out latched on 0x0020 (= rx_shift_reg)</text>
   <path d="M225,1000 L225,1018" class="flow"/>
 
-  <!-- Decision CPU read 0x0011 -->
+  <!-- Decision CPU read 0x0020 -->
   <polygon points="225,1020 341,1056 225,1092 109,1056" class="dec"/>
-  <text x="225" y="1052" class="nt-b">CPU read 0x0011?</text>
-  <text x="225" y="1067" class="nt-sm">(CSC=1, rd=1, addr=0x0011)</text>
+  <text x="225" y="1052" class="nt-b">CPU read 0x0020?</text>
+  <text x="225" y="1067" class="nt-sm">(CSC=1, rd=1, addr=0x0020)</text>
 
   <!-- Wait loop No -->
   <path d="M341,1056 L380,1056 L380,1009 L227,1009" class="flow"/>
@@ -235,15 +237,15 @@
   <path d="M645,868 L645,888" class="flow"/>
 
   <rect x="495" y="890" width="300" height="50" class="flg"/>
-  <text x="645" y="907" class="nt-b">LAST = 1 (0x0012)</text>
-  <text x="645" y="922" class="nt-sm">0x0013 (valid_bytes) &amp; 0x0014 (rx_shift_reg)</text>
-  <text x="645" y="934" class="nt-sm">both combinatorially readable</text>
+  <text x="645" y="907" class="nt-b">LAST = 1 (0x0024)</text>
+  <text x="645" y="922" class="nt-sm">0x0028 (valid_bytes) &amp; 0x002C (rx_shift_reg)</text>
+  <text x="645" y="934" class="nt-sm">both synchronously readable (1 clk)</text>
   <path d="M645,940 L645,964" class="flow"/>
 
-  <!-- Decision CPU read 0x0014 (sole close trigger) -->
+  <!-- Decision CPU read 0x002C (sole close trigger) -->
   <polygon points="645,966 765,1008 645,1050 525,1008" class="dec"/>
-  <text x="645" y="1003" class="nt-b">CPU read 0x0014 (RX_LAST)?</text>
-  <text x="645" y="1018" class="nt-sm">(0x0013 read is non-destructive)</text>
+  <text x="645" y="1003" class="nt-b">CPU read 0x002C (RX_LAST)?</text>
+  <text x="645" y="1018" class="nt-sm">(0x0028 read is non-destructive)</text>
 
   <!-- Wait loop No -->
   <path d="M765,1008 L816,1008 L816,953 L647,953" class="flow"/>
@@ -274,5 +276,5 @@
   <path d="M657,430 L657,661 L607,661" class="flow-dash"/>
 
   <!-- Footer -->
-  <text x="430" y="1260" text-anchor="middle" class="footer-text">SPI Mode 0 (CPOL=0, CPHA=0). d_out is stable before CPU read; 0x0013 is non-destructive while LAST=1; 0x0014 closes and resets.</text>
+  <text x="430" y="1260" text-anchor="middle" class="footer-text">SPI Mode 0 (CPOL=0, CPHA=0). d_out is latched on posedge clk; 0x0028 is non-destructive while LAST=1; 0x002C closes and resets.</text>
 </svg>

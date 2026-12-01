@@ -9,6 +9,8 @@
       .footer-text { font-family: 'Arial', sans-serif; font-size: 10px; fill: #666; }
     </style>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="999" height="439" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Título -->
   <text x="530" y="25" text-anchor="middle" class="title">BLOCK_ERASE — Block Erase 64 KB (D8h)</text>

@@ -8,23 +8,11 @@ If the tables, ASM charts, and Verilog files feel overwhelming, start right here
 
 ## 1. The Big Picture (5 Steps from C Code to the Flash Chip)
 
-Think of our Verilog peripheral as a **hardware translator** sitting between two completely different worlds:
+Think of our Verilog peripheral as a **hardware translator** sitting between the FemtoRV32 CPU bus and the external Flash chip:
 
-```text
-  Your C code (firmware/driver/spiflash.c)
-       │  Writes/reads 32-bit numbers at 0x420000 + offset
-       ▼
-  FemtoRV32 CPU + SoC Bus (clk, rst, cs, addr, wr, rd, d_in, d_out)
-       │  Asserts cs = 1 whenever the address is 0x42xxxx
-       ▼
-  Wrapper (rtl/perip_spiflash.v)
-       │  Connects the CPU bus to the controller and SPI engine
-       ▼
-  Brain + Serial Engine (rtl/spi_flash_ctrl.v + rtl/spi_master.v)
-       │  Turns high-level commands into bit-by-bit Mode 0 pulses
-       ▼
-  External W25Q128JV Flash Chip (CS#, SCLK, MOSI, MISO wires)
-```
+![System overview](../diagrams/architecture/system_overview.svg)
+
+*Figure 1 — End-to-end flow: C firmware writes to `0x420000 + offset`, `perip_spiflash` (`spi_flash_ctrl` + `spi_master`) turns it into Mode 0 SPI pulses, and the external Flash chip replies.*
 
 1. **Why can't the CPU talk directly to the Flash?** The Flash chip only understands serial bits clocked one at a time on `MOSI`/`MISO`, plus strict rules (you must send `WREN 0x06` before writing, and wait for `WIP = 0` afterward).
 2. **What our hardware does for you:** Software just writes a start address, an end address, and writes `1` to a command register. Our FSM in [`rtl/spi_flash_ctrl.v`](../rtl/spi_flash_ctrl.v) drives `CS#`, generates `SCLK`, shifts out the opcodes and 24-bit addresses through [`rtl/spi_master.v`](../rtl/spi_master.v), packs incoming bytes into 32-bit words, and handles timeouts automatically.

@@ -20,6 +20,8 @@
       <polygon points="10 0, 0 3.5, 10 7" fill="#333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="799" height="259" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Título -->
   <text x="400" y="26" text-anchor="middle" class="title">System context — where the controller sits</text>

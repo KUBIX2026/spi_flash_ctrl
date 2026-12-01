@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="799" height="499" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
   
   <!-- Título -->
   <text x="400" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#333">SPI Mode 0 (CPOL=0, CPHA=0) — Bit Transfer Timing</text>

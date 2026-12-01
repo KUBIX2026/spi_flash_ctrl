@@ -2,9 +2,9 @@
 name: svg-diagram-style
 description: >-
   [Tooling] Defines and enforces the repository's native SVG visual design system
-  (transparent canvas, canonical draw.io pastel palette, Arial typography, title/footer
-  framing, uniform #333 arrows, anti-clutter rules, and visual verification) for all
-  diagrams under diagrams/.
+  (soft dark-mode-safe figure card canvas, canonical draw.io pastel palette, Arial
+  typography, title/footer framing, uniform #333 arrows, anti-clutter rules, and visual
+  verification) for all diagrams under diagrams/.
 ---
 
 # SVG Diagram Visual Design System (`svg-diagram-style`)
@@ -23,7 +23,7 @@ All new or redesigned SVGs must visually match these original project diagrams:
 ## Canonical Design System
 
 ### 1. Canvas & Sizing
-- **Transparent background:** Never place a full-canvas background `<rect>` (neither `#ffffff` nor dark themes) inside the SVG.
+- **Soft figure card canvas (light & dark mode legible):** Place a subtle off-white rounded card `<rect data-canvas="bg" x="0.5" y="0.5" width="W-1" height="H-1" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>` right after `</defs>` so dark text (`#333`) and charcoal wires remain crisp in both GitHub/VS Code dark mode and light mode.
 - **Root element:** `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" width="100%" height="100%">`.
 - **Width budget:** Keep `viewBox` width between **`640` and `900`** for block, architecture, protocol, and flowchart diagrams so they render cleanly at 1:1 legibility inside Markdown pages. Wider canvases (`980–1150`) are reserved only for long linear chains (`methodology.svg`) or multi-byte SPI waveforms (`waveform_read.svg`).
 
@@ -74,18 +74,18 @@ Define reusable classes cleanly inside `<defs><style>`:
 ## Step-by-Step Authoring & Verification Workflow
 
 1. **Plan layout within `640–900` px width:** Keep boxes uncluttered with short labels (`2–4` lines per block). Move lengthy prose, full register tables, and design rules into the companion Markdown document.
-2. **Author flat semantic SVG:** Use `<defs><style>` + uniform `#333` markers, transparent canvas, top title, and bottom italic footer.
+2. **Author flat semantic SVG:** Use `<defs><style>` + uniform `#333` markers, `<rect data-canvas="bg" ...>` soft figure card, top title, and bottom italic footer.
 3. **Validate XML & render PNG preview:**
    ```bash
    python3 -c "import xml.etree.ElementTree as ET; ET.parse('<diagram>.svg')"
-   rsvg-convert -w <viewBox_width> -b white <diagram>.svg -o <scratch_preview.png>
+   rsvg-convert -w <viewBox_width> -b '#0d1117' <diagram>.svg -o <scratch_preview.png>
    ```
-   *(Pass `-b white` only to `rsvg-convert` for temporary preview inspection — never add a white background inside the SVG itself.)*
+   *(Rendering against `-b '#0d1117'` previews GitHub Dark Mode legibility directly.)*
 4. **Visually inspect the PNG** via `read_file`: verify zero clipped text, zero overlapping labels/arrows, balanced padding inside every box, and clear visual harmony with `system_overview.svg` and `connection_fpga_flash.svg`.
 
 ## Quality & Validation Criteria
 
-- Valid SVG XML with **no** full-canvas background `<rect>`.
+- Valid SVG XML with the soft `<rect data-canvas="bg" ... fill="#f8f9fb" stroke="#d0d7de" rx="10"/>` card so dark-mode contrast is clean.
 - `viewBox` width `<= 900` (unless an explicit waveform/timeline exception applies).
 - All block fills/strokes belong to the canonical draw.io pastel palette and all arrows use `#333`.
 - Centered `14px bold #333` title at top and centered `10px italic #666` takeaway footer at bottom.
@@ -93,7 +93,7 @@ Define reusable classes cleanly inside `<defs><style>`:
 
 ## Constraints & Anti-Patterns
 
-- **Forbidden:** Full-canvas background `<rect>` (white or dark-mode themes).
+- **Forbidden:** Dark-theme or transparent-only canvases that make `#333` labels invisible on `#0d1117` / `#1e1e1e` backgrounds, or harsh `#ffffff` full-bleed rectangles without rounded framing.
 - **Forbidden:** Rainbow-colored wires/arrows or loud filled channel banner boxes.
 - **Forbidden:** Nested white sub-cards inside pastel blocks or outer gray container panels on architecture diagrams.
 - **Forbidden:** Long prose paragraphs or full MMIO register tables embedded inside an SVG — document those in Markdown alongside the figure.

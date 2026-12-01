@@ -5,6 +5,8 @@
       <path d="M0,0 L10,5 L0,10 Z" fill="#333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="639" height="359" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Título -->
   <text x="320" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#333">Physical connection: FPGA ↔ SPI Flash</text>

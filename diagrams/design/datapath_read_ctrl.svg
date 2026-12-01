@@ -19,13 +19,15 @@
       .wctl  { fill: none; stroke: #333333; stroke-width: 1.2; stroke-dasharray: 4 2; }
     </style>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="859" height="469" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <text x="430" y="24" class="ttl">Controller Sub-Datapath — READ (0x03) &amp; FAST_READ (0x0B) (spi_flash_ctrl)</text>
 
   <!-- Row 1: Address Registers, Mode Select, Validation, Length Calc, Read Edge, CS# -->
   <rect x="24" y="48" width="152" height="48" class="reg"/>
   <text x="32" y="67" class="blk">START/END (2x24b)</text>
-  <text x="32" y="86" class="epin">0x0009 / 0x0008</text>
+  <text x="32" y="86" class="epin">0x0018 / 0x0014</text>
   <text x="168" y="64" class="epin" text-anchor="end">LD</text>
   <text x="168" y="86" class="epin" text-anchor="end">~BUSY</text>
 
@@ -93,13 +95,13 @@
   <!-- Row 3: Error Register & Gated MMIO Read MUX -->
   <rect x="24" y="314" width="136" height="48" class="err"/>
   <text x="32" y="333" class="blk">ERR_REG (1b)</text>
-  <text x="32" y="352" class="epin">0x0017 | rst=0</text>
+  <text x="32" y="352" class="epin">0x0038 | rst=0</text>
   <text x="152" y="333" class="epin" text-anchor="end">SET</text>
   <text x="152" y="352" class="epin" text-anchor="end">CLR</text>
 
   <rect x="236" y="310" width="296" height="56" class="mux"/>
   <text x="246" y="331" class="blk">MUX_DOUT (32b) — Gated Read MUX</text>
-  <text x="246" y="352" class="epin">0x0010..17 | WORD_RDY / LAST gated | default: 0</text>
+  <text x="246" y="352" class="epin">0x001C..38 | WORD_RDY / LAST gated | default: 0</text>
   <text x="524" y="331" class="epin" text-anchor="end">SEL</text>
 
   <rect x="616" y="322" width="112" height="32" class="pin"/>

@@ -30,6 +30,8 @@
       <path d="M0,1.5 L10,5 L0,8.5 Z" fill="#333333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="859" height="1339" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Title -->
   <text x="430" y="24" text-anchor="middle" class="title">WRITE / PAGE_PROGRAM (0x02) — Hardware / Software Flowchart</text>
@@ -63,12 +65,12 @@
   <path d="M175,124 L175,136" class="flow"/>
 
   <rect x="30" y="138" width="290" height="36" class="cpu"/>
-  <text x="175" y="153" class="nt-b">CPU writes START_ADDR (0x0009), END_ADDR (0x0008)</text>
+  <text x="175" y="153" class="nt-b">CPU writes START_ADDR (0x0018), END_ADDR (0x0014)</text>
   <text x="175" y="167" class="nt-sm">Same 256 B page (1..256 bytes); pre-erased Flash</text>
   <path d="M175,174 L175,186" class="flow"/>
 
   <rect x="30" y="188" width="290" height="34" class="cpu"/>
-  <text x="175" y="203" class="nt-b">CPU triggers WRITE_CMD (0x0005) while ~BUSY</text>
+  <text x="175" y="203" class="nt-b">CPU triggers WRITE_CMD (0x0008) while ~BUSY</text>
   <text x="175" y="216" class="nt-sm">Latch ERR = 0, BUSY = 1 (enter S_WR_VAL)</text>
   <path d="M175,222 L175,234" class="flow"/>
 
@@ -157,8 +159,8 @@
 
   <!-- Word handshake box -->
   <rect x="488" y="304" width="334" height="52" class="cpu"/>
-  <text x="655" y="320" class="nt-b">Pause SCLK = 0 (CS# = 0) | Assert DATA_REQ = 1 (0x0010)</text>
-  <text x="655" y="334" class="nt-sm">Wait CPU write to TX_DATA (0x0016, WR_EDGE atomic load):</text>
+  <text x="655" y="320" class="nt-b">Pause SCLK = 0 (CS# = 0) | Assert DATA_REQ = 1 (0x001C)</text>
+  <text x="655" y="334" class="nt-sm">Wait CPU write to TX_DATA (0x0034, WR_EDGE atomic load):</text>
   <text x="655" y="347" class="nt-sm">TX_SR &lt;= d_in[31:0] ([31:24]=B0..); word_cnt=0; DATA_REQ=0</text>
   <path d="M655,356 L655,368" class="flow"/>
 
@@ -264,11 +266,11 @@
   <path d="M645,1122 L645,1142" class="flow"/>
 
   <rect x="495" y="1144" width="300" height="34" class="flg"/>
-  <text x="645" y="1165" class="nt-b">ERR = 1 (0x0017)   |   BUSY = 0</text>
+  <text x="645" y="1165" class="nt-b">ERR = 1 (0x0038)   |   BUSY = 0</text>
   <path d="M645,1178 L645,1198" class="flow"/>
 
   <rect x="490" y="1200" width="310" height="42" class="term"/>
-  <text x="645" y="1217" class="nt-b">Done (Error): IDLE (CPU polls 0x0017)</text>
+  <text x="645" y="1217" class="nt-b">Done (Error): IDLE (CPU polls 0x0038)</text>
   <text x="645" y="1232" class="nt-sm">Note: internal Flash t_PP may still run if ERR = 1</text>
 
   <!-- INTER-STAGE CONNECTORS -->
@@ -276,5 +278,5 @@
   <path d="M665,598 L665,618 L732,618 L732,686 L602,686" class="flow-dash"/>
 
   <!-- Footer -->
-  <text x="430" y="1312" text-anchor="middle" class="footer-text">SPI Mode 0 (CPOL=0, CPHA=0) | Pre-WREN [23:8] page check prevents 256 B wrap-around; DATA_REQ (0x0010) pauses SCLK=0 between 32b TX_DATA words.</text>
+  <text x="430" y="1312" text-anchor="middle" class="footer-text">SPI Mode 0 (CPOL=0, CPHA=0) | Pre-WREN [23:8] page check prevents 256 B wrap-around; DATA_REQ (0x001C) pauses SCLK=0 between 32b TX_DATA words.</text>
 </svg>

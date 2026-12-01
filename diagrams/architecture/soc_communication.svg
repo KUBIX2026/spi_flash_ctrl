@@ -15,6 +15,8 @@
       <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
     </marker>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="859" height="409" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <!-- Title -->
   <text x="430" y="26" text-anchor="middle" class="title">Two-Channel Communication — CPU (RV32I), SPI-Flash Controller, and External Flash</text>
@@ -72,7 +74,7 @@
   <!-- CPU -> Decoder: mem_addr -->
   <line x1="170" y1="127" x2="258" y2="127" stroke="#333" stroke-width="1.8" marker-end="url(#arrowEnd)"/>
   <text x="215" y="119" text-anchor="middle" class="bus-title">mem_addr</text>
-  <text x="215" y="142" text-anchor="middle" class="bus-signal">② 0x420009</text>
+  <text x="215" y="142" text-anchor="middle" class="bus-signal">② 0x420018</text>
 
   <!-- Decoder -> Controller: CSC & addr -->
   <line x1="390" y1="108" x2="468" y2="108" stroke="#333" stroke-width="1.8" marker-end="url(#arrowEnd)"/>

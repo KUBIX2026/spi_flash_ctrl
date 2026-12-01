@@ -33,6 +33,8 @@
       .ctln   { fill: none; stroke: #6c8ebf; stroke-width: 1.3; stroke-dasharray: 4 2; }
     </style>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="889" height="479" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <text x="445" y="22" class="ttl">3-Section Structural RTL Schematic — perip_spiflash (Single clk, Async rst, Mode 0)</text>
 
@@ -51,7 +53,7 @@
 
   <rect x="112" y="62" width="102" height="44" class="op"/>
   <text x="163" y="80" class="blk">ADDR_DEC</text>
-  <text x="163" y="94" class="sub">cfg (~BUSY) | 0x0016</text>
+  <text x="163" y="94" class="sub">cfg (~BUSY) | 0x0034</text>
 
   <rect x="224" y="62" width="100" height="44" class="reg"/>
   <text x="274" y="80" class="blk">WR / RD_EDGE</text>
@@ -96,7 +98,7 @@
 
   <rect x="114" y="248" width="114" height="44" class="reg"/>
   <text x="171" y="266" class="blk">START / END (24b)</text>
-  <text x="171" y="280" class="sub">0x0009 / 0x0008</text>
+  <text x="171" y="280" class="sub">0x0018 / 0x0014</text>
 
   <rect x="242" y="248" width="110" height="44" class="op"/>
   <text x="297" y="266" class="blk">CMP_VAL_SIZE</text>
@@ -142,7 +144,7 @@
   <path d="M 214,84 L 224,84" class="data" marker-end="url(#arr)"/>
   <path d="M 168,155 L 86,155" class="data" marker-end="url(#arr)"/>
 
-  <!-- Zone 1 -> Zone 3 (0x0016 TX_DATA via WR_EDGE) & Zone 3 -> Zone 1 (RX_SR -> MUX_DOUT) -->
+  <!-- Zone 1 -> Zone 3 (0x0034 TX_DATA via WR_EDGE) & Zone 3 -> Zone 1 (RX_SR -> MUX_DOUT) -->
   <path d="M 324,84 L 364,84" class="data" marker-end="url(#arr)"/>
   <path d="M 364,155 L 324,155" class="data" marker-end="url(#arr)"/>
 

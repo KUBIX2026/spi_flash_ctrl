@@ -18,6 +18,8 @@
       .rstw   { fill: none; stroke: #333333; stroke-width: 1.4; stroke-dasharray: 4 2; }
     </style>
   </defs>
+  <!-- Soft figure card background (light & dark mode legible) -->
+  <rect data-canvas="bg" x="0.5" y="0.5" width="889" height="639" rx="10" fill="#f8f9fb" stroke="#d0d7de" stroke-width="1"/>
 
   <text x="445" y="24" class="ttl">READ (0x03) &amp; FAST_READ (0x0B) — Control Unit Circular FSM (9 States, Mode 0)</text>
 
