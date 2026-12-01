@@ -68,16 +68,16 @@ This baseline defines the consolidated functional (`RF-NN`) and non-functional (
 
 | Requirement(s) | Scope / Command | MMIO Offset(s) | Design Reference | Verification Target |
 |---|---|---|---|---|
-| `RF-01`–`RF-04`, `RF-13`–`RF-15` | SoC MMIO, edge detect, streaming | `0x0004`–`0x0030` | `02_architecture.md`; `03_design.md` | `04_verification.md` (TBD) |
-| `RF-05`–`RF-07` | Mode 0 `spi_master`, `CLK_DIV`, `CS#` hold | `0x0004` | `03_design.md` §1 | `04_verification.md` (TBD) |
-| `RF-08` | `READ (0x03)` | `0x0007`–`0x0017` | `03_design.md` §2–3 | `04_verification.md` (TBD) |
-| `RF-09` | `FAST_READ (0x0B)` | `0x0006`, `0x0008`–`0x0017` | `03_design.md` §2–3 | `04_verification.md` (TBD) |
-| `RF-10`, `RF-12` | `WRITE (0x02)` + `WREN`/`RDSR1` | `0x0005`, `0x0008`–`0x0010`, `0x0015`–`0x0017` | `03_design.md` §5 | `04_verification.md` (TBD) |
-| `RF-11`, `RF-12` | `ERASE (0x20/0xD8/0xC7)` + `WREN`/`RDSR1` | `0x0009`, `0x0015`, `0x0017`, `0x0020`–`0x0030` | `03_design.md` §4 | `04_verification.md` (TBD) |
-| `RNF-01`, `RNF-03`, `RNF-10`, `RNF-12` | Verilog-2001, single `clk`/async `rst`, module split, safe reset | — | `02_architecture.md` §2–3; `rtl_structural_schematic.svg` | Lint + reset TB (TBD) |
-| `RNF-02`, `RNF-07` | `SCLK` limits, Standard SPI only | `0x0004` | `03_design.md` §1 | `CLK_DIV` sweep TB (TBD) |
-| `RNF-04`, `RNF-09` | Self-checking TB, boundary & error coverage | All | — | `04_verification.md` (TBD) |
-| `RNF-05`, `RNF-06`, `RNF-08`, `RNF-11` | SoC untouched, CSR frozen, `CSC→d_out` depth, `<= 500` LUTs | All | `02_architecture.md` §3; `csr_interface.md` | Synthesis report (G7) |
+| `RF-01`–`RF-04`, `RF-13`–`RF-15` | SoC MMIO, edge detect, streaming | `0x0004`–`0x0030` | `02_architecture.md`; `03_design.md` | `04_verification.md` (`TC-01`–`TC-08`) + `firmware/tests/` |
+| `RF-05`–`RF-07` | Mode 0 `spi_master`, `CLK_DIV`, `CS#` hold | `0x0004` | `03_design.md` §1 | `04_verification.md` (`TC-02`–`TC-09`) |
+| `RF-08` | `READ (0x03)` | `0x0007`–`0x0017` | `03_design.md` §2–3 | `04_verification.md` (`TC-03`, `TC-08a`) + `spiflash_read` |
+| `RF-09` | `FAST_READ (0x0B)` | `0x0006`, `0x0008`–`0x0017` | `03_design.md` §2–3 | `04_verification.md` (`TC-04`, `TC-08a`) + `spiflash_fast_read` |
+| `RF-10`, `RF-12` | `WRITE (0x02)` + `WREN`/`RDSR1` | `0x0005`, `0x0008`–`0x0010`, `0x0015`–`0x0017` | `03_design.md` §5 | `04_verification.md` (`TC-05`, `TC-08b/c`) + `spiflash_write` |
+| `RF-11`, `RF-12` | `ERASE (0x20/0xD8/0xC7)` + `WREN`/`RDSR1` | `0x0009`, `0x0015`, `0x0017`, `0x0020`–`0x0030` | `03_design.md` §4 | `04_verification.md` (`TC-06`, `TC-07`, `TC-08c`) |
+| `RNF-01`, `RNF-03`, `RNF-10`, `RNF-12` | Verilog-2001, single `clk`/async `rst`, module split, safe reset | — | `02_architecture.md` §2–3; `rtl_structural_schematic.svg` | `make compile` + `TC-01` / `TC-09a` |
+| `RNF-02`, `RNF-07` | `SCLK` limits, Standard SPI only | `0x0004` | `03_design.md` §1 | `TC-02` (`CLK_DIV = 0, 2, 255`) |
+| `RNF-04`, `RNF-09` | Self-checking TB, boundary & error coverage | All | — | `04_verification.md` (`197` RTL + `184` post-syn + `71` C co-sim) |
+| `RNF-05`, `RNF-06`, `RNF-08`, `RNF-11` | SoC untouched, CSR frozen, `CSC→d_out` depth, `<= 500` LUTs | All | `02_architecture.md` §3; `csr_interface.md` | Yosys `synth_ecp5` (`685 LUT4`, `0` BRAM — tuning in `05_integration.md`) |
 
 ---
 

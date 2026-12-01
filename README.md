@@ -120,7 +120,7 @@ make sim_post_syn  # run Yosys ECP5 post-synthesis gate-level simulation
 | Requirements & Consolidated CSR   | [`docs/01_specification/requirements.md`](docs/01_specification/requirements.md), [`csr_interface.md`](docs/01_specification/csr_interface.md) | ✅ Complete (Frozen CSR contract `0x0004`–`0x0030`) |
 | ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | ✅ Complete (`spi_master.v`, `spi_flash_ctrl.v`, `perip_spiflash.v`; `iverilog`/`yosys` compiled) |
 | Functional Verification           | [`docs/04_verification.md`](docs/04_verification.md), `rtl/perip_spiflash_tb.v`, `rtl/w25q128jv_model.v` | ✅ Complete (`197/197` RTL, `184/184` ECP5 gate-level + real-VCD SVGs) |
-| Firmware Driver                   | `firmware/`                                                                          | ⏳ Pending              |
+| Firmware Driver                   | [`firmware/README.md`](firmware/README.md), [`spiflash.h`](firmware/driver/spiflash.h), [`spiflash.c`](firmware/driver/spiflash.c) | ✅ Complete (`138/138` unit + `71/71` live C↔Verilog VPI co-sim) |
 | SoC Integration & FPGA Validation | [`docs/05_integration.md`](docs/05_integration.md)                                   | ⏳ Pending              |
 
 ---
