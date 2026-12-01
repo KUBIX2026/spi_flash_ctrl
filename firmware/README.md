@@ -16,6 +16,7 @@ This directory contains the freestanding FemtoRV32 (`RV32I`) C driver for the `p
 | `tests/cosim_tb.v` | Lockstep Verilog-2001 testbench instantiating `perip_spiflash` + `w25q128jv_model` |
 | `tests/test_spiflash_cosim.c` | C firmware test suite executing directly against live RTL via VPI |
 | `examples/flash_demo/main.c` | Minimal KUBIX FemtoRV32 SoC example demonstrating erase, multi-page write, and fast read |
+| `examples/fpga_bringup_test/main.c` | Standalone FemtoRV32 UART CLI menu (`115200` baud) to run hardware Tests 1–3 + cross-page check on any FPGA |
 | `examples/blink/main.c` | Reference course peripheral example (`blink`) |
 | `Makefile` | Build and run targets (`test`, `cosim`, `demo-check`, `clean`) |
 

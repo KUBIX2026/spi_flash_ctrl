@@ -47,6 +47,8 @@ demo-check:
 		-c $(CURDIR)/driver/spiflash.c -o $(TESTS_DIR)/spiflash_freestanding.o
 	$(CC) -Wall -Wextra -Werror -std=c99 -ffreestanding -I$(CURDIR)/driver \
 		-c $(CURDIR)/examples/flash_demo/main.c -o $(TESTS_DIR)/flash_demo_main.o
+	$(CC) -Wall -Wextra -Werror -std=c99 -ffreestanding -DSPIFLASH_HOST_CHECK -I$(CURDIR)/driver \
+		-c $(CURDIR)/examples/fpga_bringup_test/main.c -o $(TESTS_DIR)/fpga_bringup_main.o
 
 clean:
 	rm -f $(UNIT_BIN) $(COSIM_VVP) \
