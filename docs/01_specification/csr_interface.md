@@ -1,4 +1,4 @@
-# 01.7 — CSR Interface Specification (Gate G1 Frozen Contract)
+# 01.7 — CSR Interface Specification
 
 [← Back to Specification index](README.md) · [← Back to project README](../../README.md)
 

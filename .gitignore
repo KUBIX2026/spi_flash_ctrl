@@ -6,11 +6,16 @@
 *.lxt2
 *.ghw
 
-# Synthesis
+# Synthesis & Netlist Artifacts
 *.json
 *.asc
 *.bit
 *.bin
+*_synth.v
+*.dot
+*.log
+abc.history
+rtl/*.svg
 
 # C / firmware
 *.o

@@ -4,7 +4,7 @@
 
 This chapter defines the **structural architecture** of the SPI-Flash Controller peripheral (`perip_spiflash`): external channel boundaries, module partitioning (`RNF-10`), clock/reset rules, CPU–controller handshake policy, and resource targets.
 
-> **Current baseline status:** Gate **G0/G1** architectural baseline complete. The 3-module partitioning below supports **`READ (0x03)`**, **`FAST_READ (0x0B)`**, **`WRITE (0x02)`**, and **`ERASE (0x20 / 0xD8 / 0xC7)`** cleanly against the frozen CSR contract ([csr_interface.md](01_specification/csr_interface.md), [soc_bus_interface.md](01_specification/soc_bus_interface.md)).
+> **Current baseline status:** Structural architecture baseline complete. The 3-module partitioning below supports **`READ (0x03)`**, **`FAST_READ (0x0B)`**, **`WRITE (0x02)`**, and **`ERASE (0x20 / 0xD8 / 0xC7)`** cleanly against the frozen CSR contract ([csr_interface.md](01_specification/csr_interface.md), [soc_bus_interface.md](01_specification/soc_bus_interface.md)).
 
 ---
 
@@ -27,7 +27,7 @@ This chapter defines the **structural architecture** of the SPI-Flash Controller
 
 *Figure 2 — Detailed structural schematic mapping the 3 conceptual hardware sections (**1. CPU MMIO Interface** + **2. Command Processing & Control Unit** inside `spi_flash_ctrl`, and **3. Flash SPI RX/TX Engine** inside `spi_master`, wrapped at top level by `perip_spiflash`) onto a single global `clk` and async `rst` without combinational clock gating.*
 
-| Module | Source File *(planned)* | Responsibility | Reuse Scope |
+| Module | Source File | Responsibility | Reuse Scope |
 |---|---|---|---|
 | **`perip_spiflash`** | `rtl/perip_spiflash.v` | Course SoC top wrapper bridging `cs3`/`CSC`, `addr[15:0]`, `rd`, `wr`, `d_in`, `d_out`, and external SPI pins to `spi_flash_ctrl` and `spi_master` | Integration top |
 | **`spi_master`** | `rtl/spi_master.v` | Programmable `CLK_DIV` SCLK generator (`clk_div_cfg[7:0]`), 32-bit TX/RX shift engines, `MUX_MOSI`, and Mode 0 edge strobes | Shared by `READ`, `WRITE`, `ERASE` |

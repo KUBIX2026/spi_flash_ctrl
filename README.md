@@ -84,11 +84,13 @@ The controller bridges **two distinct communication channels**: the parallel SoC
 ```bash
 git clone git@github.com:KUBIX2026/spi_flash_ctrl.git
 cd spi_flash_ctrl/rtl
-make sim      # compile with iverilog and run the self-checking testbench
-make waves    # inspect waveforms in GTKWave
+make compile       # lint & compile synthesizable Verilog-2001 RTL (-g2001 -Wall)
+make sim_cli       # run headless self-checking testbench (checks OVERALL_RESULT: PASS)
+make sim           # run simulation and open organized waveforms in GTKWave
+make sim_post_syn  # run Yosys ECP5 post-synthesis gate-level simulation
 ```
 
-> **Toolchain requirements:** `iverilog` and `gtkwave`. Once RTL development begins, `rtl/` will remain self-contained so the core can be simulated independently before SoC integration.
+> **Toolchain requirements:** `iverilog`, `vvp`, `gtkwave` (and `yosys` for post-synthesis / netlist targets). `rtl/` is fully self-contained (`w25q128jv_model.v` + `perip_spiflash_tb.v`) so the core can be verified independently before SoC integration.
 
 ---
 
@@ -114,10 +116,10 @@ make waves    # inspect waveforms in GTKWave
 | 01.3 — Flash Command Set          | [`docs/01_specification/flash_commands.md`](docs/01_specification/flash_commands.md)       | ✅ Complete             |
 | 01.4 — SoC Bus Interface          | [`docs/01_specification/soc_bus_interface.md`](docs/01_specification/soc_bus_interface.md) | ✅ Complete             |
 | 01.5 — Operation Flow (`READ` / `FAST_READ` / `WRITE` / `ERASE`) | [`docs/01_specification/operation_flow.md`](docs/01_specification/operation_flow.md) | ✅ Complete (All 4 command flows) |
-| Block Diagrams & Architecture     | [`docs/02_architecture.md`](docs/02_architecture.md)                                       | ✅ Complete (Gate G1 baseline + 3-module structural schematic) |
-| Requirements & Consolidated CSR   | [`docs/01_specification/requirements.md`](docs/01_specification/requirements.md), [`csr_interface.md`](docs/01_specification/csr_interface.md) | ✅ Complete (Gate G0/G1 frozen) |
-| ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | 🔄 In progress (`G3` Datapath + ASM complete for all 4 commands; `G4` RTL next) |
-| Functional Verification           | [`docs/04_verification.md`](docs/04_verification.md)                                 | ⏳ Pending              |
+| Block Diagrams & Architecture     | [`docs/02_architecture.md`](docs/02_architecture.md)                                       | ✅ Complete (3-module structural schematic & interfaces) |
+| Requirements & Consolidated CSR   | [`docs/01_specification/requirements.md`](docs/01_specification/requirements.md), [`csr_interface.md`](docs/01_specification/csr_interface.md) | ✅ Complete (Frozen CSR contract `0x0004`–`0x0030`) |
+| ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | ✅ Complete (`spi_master.v`, `spi_flash_ctrl.v`, `perip_spiflash.v`; `iverilog`/`yosys` compiled) |
+| Functional Verification           | [`docs/04_verification.md`](docs/04_verification.md), `rtl/perip_spiflash_tb.v`, `rtl/w25q128jv_model.v` | ✅ Complete (`197/197` RTL, `184/184` ECP5 gate-level + real-VCD SVGs) |
 | Firmware Driver                   | `firmware/`                                                                          | ⏳ Pending              |
 | SoC Integration & FPGA Validation | [`docs/05_integration.md`](docs/05_integration.md)                                   | ⏳ Pending              |
 

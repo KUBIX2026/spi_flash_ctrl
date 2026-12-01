@@ -4,7 +4,7 @@
 
 This chapter translates the [Chapter 02 Architecture](02_architecture.md) into pre-RTL **edge-pin structural sub-datapaths** and **circular FSM control diagrams** following the course ASM methodology.
 
-> **Current baseline status:** Complete Gate G3 specification across all four operational groups (**`READ 0x03`**, **`FAST_READ 0x0B`**, **`ERASE 0x20 / 0xD8 / 0xC7`**, and **`WRITE 0x02`**) ([operation_flow.md](01_specification/operation_flow.md), [soc_bus_interface.md](01_specification/soc_bus_interface.md)), reusing a single shared `spi_master`.
+> **Current baseline status:** Complete ASM/datapath design specification and **Verilog-2001 RTL implementation** across all four operational groups (**`READ 0x03`**, **`FAST_READ 0x0B`**, **`ERASE 0x20 / 0xD8 / 0xC7`**, and **`WRITE 0x02`**) ([operation_flow.md](01_specification/operation_flow.md), [soc_bus_interface.md](01_specification/soc_bus_interface.md)), reusing a single shared `spi_master` (`rtl/spi_master.v`, `rtl/spi_flash_ctrl.v`, `rtl/perip_spiflash.v`).
 
 ---
 
@@ -174,6 +174,34 @@ _Figure 7 — 14-state `WRITE` Control FSM (`state[3:0]`, unused `1110..1111` de
 | `1011 S_POLL_TX`      | `BUSY=1, SCLK_EN=1, MOSI_EN=1, TO_EN=1` | `sclk_fall & ~tx8` → `SH_TX` \| `sclk_fall & tx8` → `NEXT_WORD` → `S_POLL_RX`                                                                                                                                                                | Sends `0x05` once; clears `word_cnt`/`rx_sr`                                                      |
 | `1100 S_POLL_RX`      | `BUSY=1, SCLK_EN=1, TO_EN=1`            | `sclk_rise` → `CAP_RX` \| `sclk_fall & byte_done & ~wip` → `CLR_HOLD` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & timeout_hit` → `SET_ERR` → `S_DONE_HOLD` \| `sclk_fall & byte_done & wip & ~timeout_hit` → `NEXT_WORD` → `S_POLL_RX` | Continuous `RDSR1` (`MOSI = 0`); evaluates `wip = rx_dout[0]` every 8th `SCLK ↓`                  |
 | `1101 S_DONE_HOLD`    | `BUSY=1, CS_N=1`                        | `~hold_tc` → `INC_HOLD` \| `hold_tc` → `S_IDLE`                                                                                                                                                                                              | `CS#=1` `60 ns >= t_SHSL2`; releases `BUSY = 0` (`ERR` preserved if timeout)                      |
+
+---
+
+## 6. Design-to-RTL 1:1 Mapping
+
+All three synthesizable modules (`rtl/spi_master.v`, `rtl/spi_flash_ctrl.v`, `rtl/perip_spiflash.v`) use strict IEEE 1364-2001 (`default_nettype none`, single system `clk`, asynchronous active-high `rst`) with 1:1 structural correspondence to Sections 1–5:
+
+| Design Artifact (Block / Register / State / Control Signal) | Verilog File | RTL Symbol | Line Range | Notes |
+|---|---|---|---|---|
+| **Top Wrapper (`perip_spiflash`)** | `rtl/perip_spiflash.v` | `perip_spiflash`, `u_spi_flash_ctrl`, `u_spi_master` | `L13–L103` | Maps SoC `cs` (`CSC`), `addr[15:0]`, `rd`, `wr`, `d_in`, `d_out` & SPI Mode 0 pins; passes timing parameters |
+| **`CLK_DIV` (`8b` Counter)** | `rtl/spi_master.v` | `clk_div[7:0]`, `div_tc` | `L39–L52` | Reset `8'd0`; clears on `clr_div \| div_tc`; increments on `sclk_en` |
+| **`SCLK_GEN` (`1b` Reg + Edges)** | `rtl/spi_master.v` | `sclk`, `sclk_rise`, `sclk_fall` | `L57–L68` | Reset `1'b0`; clears when `!sclk_en`; toggles on `div_tc` (never used as an internal clock, `RNF-03`) |
+| **`TX_SR` (`32b`) & `MUX_MOSI`** | `rtl/spi_master.v` | `tx_sr[31:0]`, `mosi` | `L74–L86` | Reset `32'd0`; loads `tx_din` on `ld_tx`, shifts MSB-first on `sh_tx`; `mosi = mosi_en ? tx_sr[31] : 1'b0` (`RNF-12`) |
+| **`RX_SR` (`32b` Shift Reg)** | `rtl/spi_master.v` | `rx_sr[31:0]`, `rx_dout[31:0]` | `L91–L103` | Reset `32'd0`; clears on `clr_rx`, shifts `{rx_sr[30:0], miso}` on `cap_rx` (`sclk_rise`) |
+| **`RD_EDGE` & `WR_EDGE`** | `rtl/spi_flash_ctrl.v` | `rd_prev`, `wr_prev`, `rd_strobe`, `wr_strobe` | `L147–L163` | 1-`clk` rising-edge detectors isolating multi-cycle FemtoRV32 MMIO accesses (`RF-14`) |
+| **`ADDR_DEC` (Trigger & Handshake)** | `rtl/spi_flash_ctrl.v` | `rd_data`, `rd_last`, `wr_tx_data`, `wr_write`, `wr_cmd`, `wr_er` | `L166–L172` | Decodes `0x0005`–`0x0007`, `0x0011`, `0x0014`, `0x0016`, `0x0020`, `0x0021`, `0x0030` |
+| **`CLK_DIV_CFG`, `START`, `END`** | `rtl/spi_flash_ctrl.v` | `clk_div_cfg[7:0]`, `end_addr[23:0]`, `start_addr[23:0]` | `L175–L194` | Offsets `0x0004`, `0x0008`, `0x0009`; reset `0`; write-protected when `busy == 1` (`RF-03`, `RF-04`) |
+| **`CS_REG` (`1b` Reg)** | `rtl/spi_flash_ctrl.v` | `cs_n`, `fsm_cs_n` | `L212–L218` | Async `rst` forces `cs_n <= 1'b1` (`RNF-12`); registers Moore `fsm_cs_n` |
+| **Mode, `VALID_B` & `ERR_REG`** | `rtl/spi_flash_ctrl.v` | `fast_mode`, `wr_mode`, `er_type[1:0]`, `valid_b[2:0]`, `err_reg` | `L199–L201`, `L221–L256` | Latches command variant, `word_cnt[5:3]` (`1..4` B), and sticky validation/timeout `ERR` |
+| **`CMP_ADDR`, `LEN_CALC`, `CMP_VAL_SIZE`** | `rtl/spi_flash_ctrl.v` | `addr_ok`, `len_bits[27:0]`, `total_bits[27:0]`, `wr_valid`, `wr_total_bits[11:0]` | `L259–L275` | Range/single-page checks & exact bit-length computation (`READ`/`FAST_READ` `28b`, `WRITE` `8..2048b`) |
+| **`CNT_TX`, `CNT_WORD`, `CNT_RX`, `CNT_TX_TOT`** | `rtl/spi_flash_ctrl.v` | `cnt_tx[5:0]`, `word_cnt[5:0]`, `cnt_rx[27:0]`, `tx_total_cnt[11:0]` | `L278–L319` | Header/dummy (`8`/`32`), word/byte (`8`/`31`/`32`), RX payload (`28b`), and TX payload (`12b`) counters |
+| **`CNT_HOLD` (`3b` Counter)** | `rtl/spi_flash_ctrl.v` | `hold_cnt[2:0]`, `hold_tc` | `L322–L330`, `L390` | Enforces `CS# = 1` deselect hold `HOLD_CYC = 3'd3` (`>= 60 ns >= t_SHSL2 = 50 ns`, `RF-07`) |
+| **`PRESC_CNT`, `TIMEOUT_CNT`, `CMP_TO`** | `rtl/spi_flash_ctrl.v` | `presc_cnt[15:0]`, `timeout_cnt[16:0]`, `timeout_lim[16:0]`, `timeout_hit` | `L333–L369` | `clk`-driven `1 ms` tick (`MS_DIV = 49999`) with saturating counter & parameterized PP/SE/BE/CE limits |
+| **Comparator Flags & `WIP`** | `rtl/spi_flash_ctrl.v` | `tx8`, `tx32`, `er_tx_done`, `word_full`, `rx_done`, `word_tx_done`, `all_tx_done`, `byte_done`, `wip` | `L372–L390` | Named Datapath → Control status flags (`wip = rx_dout[0]`, `all_tx_done` priority on last TX bit) |
+| **`MUX_TX_DIN` & `spi_master` Glue** | `rtl/spi_flash_ctrl.v` | `tx_din[31:0]`, `ld_tx`, `sh_tx`, `clr_div`, `cap_rx`, `clr_rx` | `L393–L414` | Selects `{0x03/0x0B, START}`, `{0x06, 0}`, `{er_op, START}`, `{0x02, START}`, `d_in`, or `{0x05, 0}` |
+| **`MUX_DOUT` (`32b` Comb. Mux)** | `rtl/spi_flash_ctrl.v` | `d_out[31:0]` | `L417–L431` | Zero-register-stage `csc & rd` read mux (`0x0010`–`0x0015`, `0x0017`; `32'd0` otherwise, `RF-02`, `RNF-08`) |
+| **Grouped Control Signals (Moore/Mealy)** | `rtl/spi_flash_ctrl.v` | `busy`, `word_rdy`, `last_rdy`, `data_req`, `init_rd`, `sh_tx_cmd`, `cap_rx_bit`, `next_word`, `ld_last`, `sh_data`, ... | `L89–L117`, `L449–L480` | Camargo grouped Control → Datapath interface; 100% defaulted at top of `always @(*)` |
+| **Unified 25-State ASM/FSM (`state[4:0]`)** | `rtl/spi_flash_ctrl.v` | `S_IDLE` (`0`), `S_VALIDATE`..`S_LAST_RDY` (`1..8`), `S_WR_VAL` (`9`), `S_WREN_*` (`10..12`), `S_PP_*` (`13..17`), `S_ER_*` (`18..20`), `S_POLL_*`/`S_DONE_HOLD` (`21..24`) | `L53–L83`, `L436–L779` | Unifies `READ`, `FAST_READ`, `WRITE`, and `ERASE` while sharing `WREN (0x06)` and continuous `RDSR1 (0x05)` |
 
 ---
 

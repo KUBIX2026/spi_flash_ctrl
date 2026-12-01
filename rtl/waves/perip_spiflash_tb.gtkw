@@ -1,0 +1,67 @@
+[*]
+[*] GTKWave Save File — perip_spiflash_tb (Gate G5 Verification)
+[*]
+[dumpfile] "../perip_spiflash_tb.vcd"
+[timestart] 0
+[size] 1600 920
+[pos] -1 -1
+*-15.000000 40000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] perip_spiflash_tb.
+[treeopen] perip_spiflash_tb.u_dut.
+[sst_width] 260
+[signals_width] 240
+[sst_expanded] 1
+[sst_vpaned_height] 280
+@200
+-SoC MMIO Bus
+@28
+perip_spiflash_tb.clk
+perip_spiflash_tb.rst
+perip_spiflash_tb.cs
+perip_spiflash_tb.rd
+perip_spiflash_tb.wr
+@22
+perip_spiflash_tb.addr[15:0]
+perip_spiflash_tb.d_in[31:0]
+perip_spiflash_tb.d_out[31:0]
+@200
+-SPI Physical Pins (Mode 0)
+@28
+perip_spiflash_tb.dut_cs_n
+perip_spiflash_tb.dut_sclk
+perip_spiflash_tb.dut_mosi
+perip_spiflash_tb.dut_miso
+@200
+-Controller FSM & Counters
+@22
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.state[4:0]
+@28
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.busy
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.word_rdy
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.last_rdy
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.data_req
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.err_reg
+@22
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.clk_div_cfg[7:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.start_addr[23:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.end_addr[23:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.cnt_tx[5:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.word_cnt[5:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.cnt_rx[27:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.tx_total_cnt[11:0]
+perip_spiflash_tb.u_dut.u_spi_flash_ctrl.timeout_cnt[16:0]
+perip_spiflash_tb.u_dut.u_spi_master.tx_sr[31:0]
+perip_spiflash_tb.u_dut.u_spi_master.rx_sr[31:0]
+@200
+-W25Q128JV Model & AC Monitor
+@22
+perip_spiflash_tb.last_opcode[7:0]
+perip_spiflash_tb.last_addr[23:0]
+@28
+perip_spiflash_tb.status_wel
+perip_spiflash_tb.status_wip
+@24
+perip_spiflash_tb.spi_frame_count[31:0]
+perip_spiflash_tb.spi_err_count[31:0]
+[pattern_trace] 1
+[pattern_trace] 0

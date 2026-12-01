@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 325" width="100%" height="100%" font-family="Arial, Helvetica, sans-serif">
+  <text x="440" y="22" font-size="14" font-weight="bold" fill="#333333" text-anchor="middle">Real Simulation Waveform — TC-05 WRITE / PAGE_PROGRAM (0x02, 8 Bytes)</text>
+  <text x="440" y="37" font-size="9.5" fill="#666666" text-anchor="middle">Captured directly from live iverilog/vvp simulation (rtl/perip_spiflash_tb.vcd, 50 MHz clk, 25 MHz Mode 0 SCLK)</text>
+  <rect x="169.4" y="52" width="53.7" height="20" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+  <text x="196.2" y="65.5" font-size="9.5" font-weight="bold" fill="#333" text-anchor="middle">1. WREN 0x06</text>
+  <rect x="235.7" y="52" width="375.9" height="20" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+  <text x="423.7" y="65.5" font-size="9.5" font-weight="bold" fill="#333" text-anchor="middle">2. PAGE_PROGRAM 0x02 (Header + 2 Words)</text>
+  <rect x="624.2" y="52" width="205.3" height="20" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2" rx="3"/>
+  <text x="726.9" y="65.5" font-size="9.5" font-weight="bold" fill="#333" text-anchor="middle">3. RDSR1 (WIP=1-&gt;0)</text>
+  <line x1="152.0" y1="78" x2="152.0" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="152.0" y="301" font-size="8.8" fill="#666" text-anchor="middle">+0.00 us</text>
+  <line x1="269.7" y1="78" x2="269.7" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="269.7" y="301" font-size="8.8" fill="#666" text-anchor="middle">+0.74 us</text>
+  <line x1="387.3" y1="78" x2="387.3" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="387.3" y="301" font-size="8.8" fill="#666" text-anchor="middle">+1.49 us</text>
+  <line x1="505.0" y1="78" x2="505.0" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="505.0" y="301" font-size="8.8" fill="#666" text-anchor="middle">+2.23 us</text>
+  <line x1="622.7" y1="78" x2="622.7" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="622.7" y="301" font-size="8.8" fill="#666" text-anchor="middle">+2.98 us</text>
+  <line x1="740.3" y1="78" x2="740.3" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="740.3" y="301" font-size="8.8" fill="#666" text-anchor="middle">+3.73 us</text>
+  <line x1="858.0" y1="78" x2="858.0" y2="288" stroke="#d8d8d8" stroke-width="0.9" stroke-dasharray="3 3"/>
+  <text x="858.0" y="301" font-size="8.8" fill="#666" text-anchor="middle">+4.47 us</text>
+  <rect x="14" y="80" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="91" font-size="9.8" font-weight="bold" fill="#4a6fa5">wr (CPU Write)</text>
+  <text x="20" y="100" font-size="7.8" fill="#666">0x0005 + 0x0016</text>
+  <line x1="152" y1="102" x2="858" y2="102" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="152.0" y="82.0" width="1.7" height="16.0" fill="#4a6fa5" fill-opacity="0.14"/>
+  <rect x="160.1" y="82.0" width="3.2" height="16.0" fill="#4a6fa5" fill-opacity="0.14"/>
+  <rect x="453.8" y="82.0" width="3.2" height="16.0" fill="#4a6fa5" fill-opacity="0.14"/>
+  <rect x="851.8" y="82.0" width="3.2" height="16.0" fill="#4a6fa5" fill-opacity="0.14"/>
+  <path d="M 152.0,82.0 H 153.7 V 98.0 H 160.1 V 82.0 H 163.2 V 98.0 H 453.8 V 82.0 H 457.0 V 98.0 H 851.8 V 82.0 H 855.0 V 98.0 H 858.0" fill="none" stroke="#4a6fa5" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="14" y="110" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="121" font-size="9.8" font-weight="bold" fill="#b85450">BUSY (0x0015)</text>
+  <text x="20" y="130" font-size="7.8" fill="#666">Auto WREN+PP+RDSR1</text>
+  <line x1="152" y1="132" x2="858" y2="132" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="163.1" y="112.0" width="676.0" height="16.0" fill="#b85450" fill-opacity="0.14"/>
+  <path d="M 152.0,128.0 H 163.1 V 112.0 H 839.0 V 128.0 H 858.0" fill="none" stroke="#b85450" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="14" y="140" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="151" font-size="9.8" font-weight="bold" fill="#2d7a3e">CS# (Flash Pin)</text>
+  <text x="20" y="160" font-size="7.8" fill="#666">3 separate SPI frames</text>
+  <line x1="152" y1="162" x2="858" y2="162" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="152.0" y="142.0" width="17.4" height="16.0" fill="#2d7a3e" fill-opacity="0.14"/>
+  <rect x="223.1" y="142.0" width="12.6" height="16.0" fill="#2d7a3e" fill-opacity="0.14"/>
+  <rect x="611.6" y="142.0" width="12.6" height="16.0" fill="#2d7a3e" fill-opacity="0.14"/>
+  <rect x="829.6" y="142.0" width="28.4" height="16.0" fill="#2d7a3e" fill-opacity="0.14"/>
+  <path d="M 152.0,142.0 H 169.4 V 158.0 H 223.1 V 142.0 H 235.7 V 158.0 H 611.6 V 142.0 H 624.2 V 158.0 H 829.6 V 142.0 H 858.0" fill="none" stroke="#2d7a3e" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="14" y="170" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="181" font-size="9.8" font-weight="bold" fill="#d79b00">SCLK (25 MHz)</text>
+  <text x="20" y="190" font-size="7.8" fill="#666">Mode 0 serial clk</text>
+  <line x1="152" y1="192" x2="858" y2="192" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="172.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="178.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="185.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="191.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="197.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="204.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="210.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="216.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="238.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="245.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="251.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="257.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="264.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="270.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="276.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="283.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="289.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="295.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="302.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="308.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="314.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="321.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="327.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="333.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="340.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="346.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="352.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="358.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="365.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="371.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="377.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="384.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="390.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="396.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="403.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="409.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="415.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="422.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="428.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="434.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="460.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="466.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="472.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="478.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="485.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="491.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="497.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="504.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="510.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="516.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="523.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="529.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="535.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="542.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="548.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="554.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="561.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="567.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="573.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="580.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="586.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="592.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="599.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="605.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="627.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="633.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="640.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="646.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="652.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="659.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="665.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="671.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="677.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="684.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="690.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="696.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="703.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="709.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="715.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="722.2" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="728.5" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="734.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="741.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="747.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="753.8" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="760.1" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="766.4" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="772.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="779.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="785.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="791.7" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="798.0" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="804.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="810.6" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="816.9" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <rect x="823.3" y="172.0" width="3.2" height="16.0" fill="#d79b00" fill-opacity="0.14"/>
+  <path d="M 152.0,188.0 H 172.5 V 172.0 H 175.7 V 188.0 H 178.9 V 172.0 H 182.0 V 188.0 H 185.2 V 172.0 H 188.3 V 188.0 H 191.5 V 172.0 H 194.6 V 188.0 H 197.8 V 172.0 H 201.0 V 188.0 H 204.1 V 172.0 H 207.3 V 188.0 H 210.4 V 172.0 H 213.6 V 188.0 H 216.8 V 172.0 H 219.9 V 188.0 H 238.9 V 172.0 H 242.0 V 188.0 H 245.2 V 172.0 H 248.3 V 188.0 H 251.5 V 172.0 H 254.7 V 188.0 H 257.8 V 172.0 H 261.0 V 188.0 H 264.1 V 172.0 H 267.3 V 188.0 H 270.5 V 172.0 H 273.6 V 188.0 H 276.8 V 172.0 H 279.9 V 188.0 H 283.1 V 172.0 H 286.3 V 188.0 H 289.4 V 172.0 H 292.6 V 188.0 H 295.7 V 172.0 H 298.9 V 188.0 H 302.0 V 172.0 H 305.2 V 188.0 H 308.4 V 172.0 H 311.5 V 188.0 H 314.7 V 172.0 H 317.8 V 188.0 H 321.0 V 172.0 H 324.2 V 188.0 H 327.3 V 172.0 H 330.5 V 188.0 H 333.6 V 172.0 H 336.8 V 188.0 H 340.0 V 172.0 H 343.1 V 188.0 H 346.3 V 172.0 H 349.4 V 188.0 H 352.6 V 172.0 H 355.7 V 188.0 H 358.9 V 172.0 H 362.1 V 188.0 H 365.2 V 172.0 H 368.4 V 188.0 H 371.5 V 172.0 H 374.7 V 188.0 H 377.9 V 172.0 H 381.0 V 188.0 H 384.2 V 172.0 H 387.3 V 188.0 H 390.5 V 172.0 H 393.7 V 188.0 H 396.8 V 172.0 H 400.0 V 188.0 H 403.1 V 172.0 H 406.3 V 188.0 H 409.4 V 172.0 H 412.6 V 188.0 H 415.8 V 172.0 H 418.9 V 188.0 H 422.1 V 172.0 H 425.2 V 188.0 H 428.4 V 172.0 H 431.6 V 188.0 H 434.7 V 172.0 H 437.9 V 188.0 H 460.0 V 172.0 H 463.1 V 188.0 H 466.3 V 172.0 H 469.5 V 188.0 H 472.6 V 172.0 H 475.8 V 188.0 H 478.9 V 172.0 H 482.1 V 188.0 H 485.3 V 172.0 H 488.4 V 188.0 H 491.6 V 172.0 H 494.7 V 188.0 H 497.9 V 172.0 H 501.1 V 188.0 H 504.2 V 172.0 H 507.4 V 188.0 H 510.5 V 172.0 H 513.7 V 188.0 H 516.8 V 172.0 H 520.0 V 188.0 H 523.2 V 172.0 H 526.3 V 188.0 H 529.5 V 172.0 H 532.6 V 188.0 H 535.8 V 172.0 H 539.0 V 188.0 H 542.1 V 172.0 H 545.3 V 188.0 H 548.4 V 172.0 H 551.6 V 188.0 H 554.8 V 172.0 H 557.9 V 188.0 H 561.1 V 172.0 H 564.2 V 188.0 H 567.4 V 172.0 H 570.5 V 188.0 H 573.7 V 172.0 H 576.9 V 188.0 H 580.0 V 172.0 H 583.2 V 188.0 H 586.3 V 172.0 H 589.5 V 188.0 H 592.7 V 172.0 H 595.8 V 188.0 H 599.0 V 172.0 H 602.1 V 188.0 H 605.3 V 172.0 H 608.5 V 188.0 H 627.4 V 172.0 H 630.6 V 188.0 H 633.7 V 172.0 H 636.9 V 188.0 H 640.0 V 172.0 H 643.2 V 188.0 H 646.4 V 172.0 H 649.5 V 188.0 H 652.7 V 172.0 H 655.8 V 188.0 H 659.0 V 172.0 H 662.2 V 188.0 H 665.3 V 172.0 H 668.5 V 188.0 H 671.6 V 172.0 H 674.8 V 188.0 H 677.9 V 172.0 H 681.1 V 188.0 H 684.3 V 172.0 H 687.4 V 188.0 H 690.6 V 172.0 H 693.7 V 188.0 H 696.9 V 172.0 H 700.1 V 188.0 H 703.2 V 172.0 H 706.4 V 188.0 H 709.5 V 172.0 H 712.7 V 188.0 H 715.9 V 172.0 H 719.0 V 188.0 H 722.2 V 172.0 H 725.3 V 188.0 H 728.5 V 172.0 H 731.6 V 188.0 H 734.8 V 172.0 H 738.0 V 188.0 H 741.1 V 172.0 H 744.3 V 188.0 H 747.4 V 172.0 H 750.6 V 188.0 H 753.8 V 172.0 H 756.9 V 188.0 H 760.1 V 172.0 H 763.2 V 188.0 H 766.4 V 172.0 H 769.6 V 188.0 H 772.7 V 172.0 H 775.9 V 188.0 H 779.0 V 172.0 H 782.2 V 188.0 H 785.3 V 172.0 H 788.5 V 188.0 H 791.7 V 172.0 H 794.8 V 188.0 H 798.0 V 172.0 H 801.1 V 188.0 H 804.3 V 172.0 H 807.5 V 188.0 H 810.6 V 172.0 H 813.8 V 188.0 H 816.9 V 172.0 H 820.1 V 188.0 H 823.3 V 172.0 H 826.4 V 188.0 H 858.0" fill="none" stroke="#d79b00" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="14" y="200" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="211" font-size="9.8" font-weight="bold" fill="#6c8ebf">MOSI (Ctrl-&gt;Flash)</text>
+  <text x="20" y="220" font-size="7.8" fill="#666">0x06 | 0x02+Addr+Data | 0x05</text>
+  <line x1="152" y1="222" x2="858" y2="222" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="201.0" y="202.0" width="12.6" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="273.6" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="374.7" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="418.9" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="475.8" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="494.7" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="520.0" y="202.0" width="12.6" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="539.0" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="564.2" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="576.9" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="589.5" y="202.0" width="12.6" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="655.8" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <rect x="668.5" y="202.0" width="6.3" height="16.0" fill="#6c8ebf" fill-opacity="0.14"/>
+  <path d="M 152.0,218.0 H 201.0 V 202.0 H 213.6 V 218.0 H 273.6 V 202.0 H 279.9 V 218.0 H 374.7 V 202.0 H 381.0 V 218.0 H 418.9 V 202.0 H 425.2 V 218.0 H 475.8 V 202.0 H 482.1 V 218.0 H 494.7 V 202.0 H 501.1 V 218.0 H 520.0 V 202.0 H 532.6 V 218.0 H 539.0 V 202.0 H 545.3 V 218.0 H 564.2 V 202.0 H 570.5 V 218.0 H 576.9 V 202.0 H 583.2 V 218.0 H 589.5 V 202.0 H 602.1 V 218.0 H 655.8 V 202.0 H 662.2 V 218.0 H 668.5 V 202.0 H 674.8 V 218.0 H 858.0" fill="none" stroke="#6c8ebf" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="14" y="230" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="241" font-size="9.8" font-weight="bold" fill="#82b366">MISO (Flash-&gt;Ctrl)</text>
+  <text x="20" y="250" font-size="7.8" fill="#666">SR1 WIP poll (0x05)</text>
+  <line x1="152" y1="252" x2="858" y2="252" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="152.0" y="232.0" width="522.8" height="16.0" fill="#82b366" fill-opacity="0.14"/>
+  <rect x="712.7" y="232.0" width="12.6" height="16.0" fill="#82b366" fill-opacity="0.14"/>
+  <rect x="763.2" y="232.0" width="12.6" height="16.0" fill="#82b366" fill-opacity="0.14"/>
+  <rect x="829.6" y="232.0" width="28.4" height="16.0" fill="#82b366" fill-opacity="0.14"/>
+  <path d="M 152.0,232.0 H 674.8 V 248.0 H 712.7 V 232.0 H 725.3 V 248.0 H 763.2 V 232.0 H 775.9 V 248.0 H 829.6 V 232.0 H 858.0" fill="none" stroke="#82b366" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="14" y="260" width="128" height="22" fill="#f5f5f5" stroke="#cccccc" stroke-width="1" rx="3"/>
+  <text x="20" y="271" font-size="9.8" font-weight="bold" fill="#9673a6">DATA_REQ (0x0010)</text>
+  <text x="20" y="280" font-size="7.8" fill="#666">SCLK=0 -&gt; needs TX_DATA</text>
+  <line x1="152" y1="282" x2="858" y2="282" stroke="#efefef" stroke-width="0.8"/>
+  <rect x="437.9" y="262.0" width="19.0" height="16.0" fill="#9673a6" fill-opacity="0.14"/>
+  <path d="M 152.0,278.0 H 437.9 V 262.0 H 456.8 V 278.0 H 858.0" fill="none" stroke="#9673a6" stroke-width="1.5" stroke-linejoin="miter"/>
+  <circle cx="458.4" cy="270.0" r="2.6" fill="#9673a6"/>
+  <text x="463.4" y="273.0" font-size="8.6" font-weight="bold" fill="#9673a6" text-anchor="start">DATA_REQ=1: CPU writes TX_DATA</text>
+  <text x="440" y="315" font-size="9.8" font-style="italic" fill="#666666" text-anchor="middle">Controller executes WREN (0x06), pauses SCLK=0 on DATA_REQ for TX_DATA words, then polls RDSR1 (0x05) until WIP=0.</text>
+</svg>

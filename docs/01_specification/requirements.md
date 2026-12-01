@@ -1,4 +1,4 @@
-# 01.6 — Controller Requirements (Gate G0 Baseline)
+# 01.6 — Controller Requirements
 
 [← Back to Specification index](README.md) · [← Back to project README](../../README.md)
 
