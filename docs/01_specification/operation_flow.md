@@ -14,31 +14,31 @@ The `READ` flow transfers an arbitrary inclusive byte range (`start_addr` throug
 
 *Figure 1 — Stage-by-stage `READ` (`0x03`) flowchart between the RV32I CPU (software) and the SPI-Flash Controller (hardware).*
 
-Register offsets (`0x0007`–`0x0015`, `0x0017`) and full CPU bus addresses (`0x420007`–`0x420015`, `0x420017`) are defined in the [Master Peripheral Register Offset Table](soc_bus_interface.md#4-memory-mapped-registers--status-flags).
+Register offsets (`0x000C`–`0x0038`) and full CPU bus addresses (`0x42000C`–`0x420038`) are defined in the [Master Peripheral Register Offset Table](soc_bus_interface.md#4-memory-mapped-registers--status-flags).
 
 ### 1.1 CPU–Controller Handshake & Access Contract
 
-To prevent read-timing races and deadlocks on the course combinational read bus (`perip_blink.v` convention):
+To match the course FemtoRV32 peripheral template (`perip_test.v`) cleanly without read-timing races or deadlocks:
 
-- **Pre-staged combinational `d_out`:** Whenever `WORD_RDY = 1`, `0x0011` (`RX_DATA`) already drives the stable 32-bit `rx_shift_reg` onto `d_out` before the CPU reads it. Likewise, while `LAST = 1`, both `0x0013` (`VALID_BYTES`) and `0x0014` (`RX_LAST`) are combinatorially valid and stable.
-- **Single-event consume & release:** The CPU read event (`CSC = 1 && rd = 1` on `0x0011` or `0x0014`) both returns the pre-staged `d_out` in that bus cycle and triggers the synchronous state update on the clock edge:
-  - Reading `0x0011` while `WORD_RDY = 1` clears `rx_shift_reg = 0`, `word_bit_cnt = 0`, and `WORD_RDY = 0`, then resumes `SCLK`.
-  - Reading `0x0013` (`VALID_BYTES`) while `LAST = 1` is **non-destructive** and may be read zero, one, or multiple times.
-  - Reading `0x0014` (`RX_LAST`) while `LAST = 1` is the **sole closing event**: it returns the final `rx_shift_reg`, resets internal counters/registers, clears `LAST = 0` and `BUSY = 0`, and returns the controller to `IDLE`.
+- **Synchronous registered `d_out`:** Whenever `WORD_RDY = 1`, reading `0x0020` (`RX_DATA`) latches the stable 32-bit `rx_shift_reg` onto `d_out` on `posedge clk` at the same edge the FSM consumes the word. Likewise, while `LAST = 1`, `0x0028` (`VALID_BYTES`) and `0x002C` (`RX_LAST`) latch cleanly onto `d_out` with 1-cycle synchronous read timing.
+- **Single-event consume & release:** The CPU read edge (`RD_EDGE` on `0x0020` or `0x002C`) both latches the valid `d_out` word and triggers the synchronous FSM state update:
+  - Reading `0x0020` while `WORD_RDY = 1` clears `rx_shift_reg = 0`, `word_bit_cnt = 0`, and `WORD_RDY = 0`, then resumes `SCLK`.
+  - Reading `0x0028` (`VALID_BYTES`) while `LAST = 1` is **non-destructive** and may be read zero, one, or multiple times.
+  - Reading `0x002C` (`RX_LAST`) while `LAST = 1` is the **sole closing event**: it returns the final `rx_shift_reg`, resets internal counters/registers, clears `LAST = 0` and `BUSY = 0`, and returns the controller to `IDLE`.
 
 | Bus Access Condition | Controller Behavior |
 |---|---|
-| Write to `0x0006` (`FAST_READ_CMD`) or `0x0007` (`READ_CMD`) with `end_addr < start_addr` | Rejected before asserting `CS#`: sets `STAT_ERR` (`ERR = 1`), keeps `BUSY = 0`, `CS# = 1`, `SCLK = 0`. |
-| Write to `0x0006`–`0x0009` while `BUSY = 1` | Ignored (active transaction is never corrupted). |
-| Valid write to `0x0006` or `0x0007` while `BUSY = 0` | Clears `ERR = 0`, latches `FAST_MODE` (`1` / `0`) and `BUSY = 1`, starts SPI transaction. |
-| Read of `0x0011` when `WORD_RDY = 0` or `0x0014` when `LAST = 0` | Returns `0x00000000` with **no** side effects (does not clear or reset active state). |
-| Read of `0x0010`, `0x0012`, `0x0013`, `0x0015`, `0x0017` | Non-destructive; valid at any time. |
+| Write to `0x000C` (`FAST_READ_CMD`) or `0x0010` (`READ_CMD`) with `end_addr < start_addr` | Rejected before asserting `CS#`: sets `STAT_ERR` (`ERR = 1`), keeps `BUSY = 0`, `CS# = 1`, `SCLK = 0`. |
+| Write to `0x0004`–`0x0018` while `BUSY = 1` | Ignored (active transaction is never corrupted). |
+| Valid write to `0x000C` or `0x0010` while `BUSY = 0` | Clears `ERR = 0`, latches `FAST_MODE` (`1` / `0`) and `BUSY = 1`, starts SPI transaction. |
+| Read of `0x0020` when `WORD_RDY = 0` or `0x002C` when `LAST = 0` | Returns `0x00000000` with **no** side effects (does not clear or reset active state). |
+| Read of `0x001C`, `0x0024`, `0x0028`, `0x0030`, `0x0038` | Non-destructive; valid at any time. |
 
 ### 1.2 Final-Word Byte Packing Contract
 
 Because `rx_shift_reg` shifts left MSB-first from `0x00000000` (`{rx_shift_reg[30:0], MISO}`) and is cleared after every intermediate word read, all returned words follow **big-endian byte order**, with partial final words **right-aligned** in `[8k-1:0]` (`k = valid_bytes = word_bit_cnt >> 3`):
 
-| `valid_bytes` (`0x0013`) | `d_out[31:24]` | `d_out[23:16]` | `d_out[15:8]` | `d_out[7:0]` |
+| `valid_bytes` (`0x0028`) | `d_out[31:24]` | `d_out[23:16]` | `d_out[15:8]` | `d_out[7:0]` |
 |---|---|---|---|---|
 | `1` (1 byte) | `0x00` | `0x00` | `0x00` | `B0` |
 | `2` (2 bytes) | `0x00` | `0x00` | `B0` | `B1` |
@@ -73,7 +73,7 @@ The `FAST_READ` flow extends [`READ (0x03)`](#1-read-operation-0x03) by adding a
 
 `FAST_READ` reuses the exact **CPU–Controller Handshake & Access Contract (`§1.1`)**, **Final-Word Byte Packing Contract (`§1.2`)**, and **Datapath Bit Widths & Mode 0 Boundaries (`§1.3`)**, with four specific extensions:
 
-- **Trigger offset & opcode (`0x0006`):** Writing `0x0006` (`FAST_READ_CMD`) while `BUSY = 0` selects opcode `0x0B` (`{0x0B, start_addr_reg[23:0]}`) and sets `FAST_MODE = 1`.
+- **Trigger offset & opcode (`0x000C`):** Writing `0x000C` (`FAST_READ_CMD`) while `BUSY = 0` selects opcode `0x0B` (`{0x0B, start_addr_reg[23:0]}`) and sets `FAST_MODE = 1`.
 - **40-clock serial header (TX + Dummy):** After shifting 32 bits (`0x0B` + `start_addr_reg`) MSB-first, the controller executes **8 deterministic dummy clocks** (`dum_cnt = 0..7`) before starting reception.
 - **Deterministic dummy line state:** During the 8 dummy clocks, hardware holds `CS# = 0`, toggles `SCLK`, forces **`MOSI = 0`**, and **ignores `MISO`** (`rx_shift_reg = 0`, `word_bit_cnt = 0`, and `rx_total_bit_cnt = 0` remain untouched).
 - **Exact Dummy → RX handoff:** The Flash launches `DataByte0[7]` on `MISO` within $t_{CLQV} \le 6\text{ ns}$ after the **40th `SCLK ↓`**; the controller samples that first valid data bit on the next `SCLK ↑` (`rx_total_bit_cnt` advances `0 → 1`).
@@ -86,12 +86,12 @@ The `WRITE` flow automates pre-command 256-byte page boundary validation, write 
 
 ![WRITE (PAGE_PROGRAM 0x02) hardware/software flowchart](../../diagrams/design/flow_write.svg)
 
-*Figure 3 — Multi-transaction `WRITE` (`0x02`) flowchart covering page validation, `WREN`, `PAGE_PROGRAM` word handshake (`0x0010` / `0x0016`), and continuous `RDSR1` polling.*
+*Figure 3 — Multi-transaction `WRITE` (`0x02`) flowchart covering page validation, `WREN`, `PAGE_PROGRAM` word handshake (`0x001C` / `0x0034`), and continuous `RDSR1` polling.*
 
 ### 3.1 Page Validation, Word Handshake & Byte Packing Contracts
 
-- **Pre-`WREN` page-boundary & range guard:** Before asserting `CS# = 0` for `WREN (0x06)`, hardware checks `wr_valid = (end_addr >= start_addr) & (start_addr[23:8] == end_addr[23:8])`. This guarantees `1 <= total_bytes <= 256` (`total_bits = total_bytes << 3` in `8..2048`) and prevents W25Q128JV 256-byte page wrap-around. Invalid requests latch **`ERR = 1` (`0x0017`)**, keep `BUSY = 0`, `CS# = 1`, `SCLK = 0`, and return immediately to `IDLE` without issuing `WREN`.
-- **Dual-mode `0x0010` (`DATA_REQ`) & atomic `0x0016` (`TX_DATA`) handshake:** After shifting the 32-bit header `{0x02, start_addr[23:0]}`, hardware pauses `SCLK = 0` with `CS# = 0` and asserts **`DATA_REQ = 1` (`0x0010`)**. Firmware polls `0x0010` (for `DATA_REQ == 1`, using `BUSY == 0` at `0x0015` for end-of-operation and `0x0017` for timeout error), then writes the next 32-bit word to **`TX_DATA` (`0x0016`)**. A single-cycle write-edge detector (`wr_tx_data`) atomically captures `d_in[31:0]` into `TX_SR`, clears `DATA_REQ = 0`, and waits `1 clk` (`20 ns >= t_DVCH`) before resuming `SCLK`.
+- **Pre-`WREN` page-boundary & range guard:** Before asserting `CS# = 0` for `WREN (0x06)`, hardware checks `wr_valid = (end_addr >= start_addr) & (start_addr[23:8] == end_addr[23:8])`. This guarantees `1 <= total_bytes <= 256` (`total_bits = total_bytes << 3` in `8..2048`) and prevents W25Q128JV 256-byte page wrap-around. Invalid requests latch **`ERR = 1` (`0x0038`)**, keep `BUSY = 0`, `CS# = 1`, `SCLK = 0`, and return immediately to `IDLE` without issuing `WREN`.
+- **Dual-mode `0x001C` (`DATA_REQ`) & atomic `0x0034` (`TX_DATA`) handshake:** After shifting the 32-bit header `{0x02, start_addr[23:0]}`, hardware pauses `SCLK = 0` with `CS# = 0` and asserts **`DATA_REQ = 1` (`0x001C`)**. Firmware polls `0x001C` (for `DATA_REQ == 1`, using `BUSY == 0` at `0x0030` for end-of-operation and `0x0038` for timeout error), then writes the next 32-bit word to **`TX_DATA` (`0x0034`)**. A single-cycle write-edge detector (`wr_tx_data`) atomically captures `d_in[31:0]` into `TX_SR`, clears `DATA_REQ = 0`, and waits `1 clk` (`20 ns >= t_DVCH`) before resuming `SCLK`.
 - **Big-endian word layout & partial final word:** Each `TX_DATA` word is shifted MSB-first (`[31:24]` = first byte at current address, `[23:16]`, `[15:8]`, `[7:0]`). When a transfer is not a multiple of 4 bytes (`k in {1, 2, 3}` trailing bytes), firmware packs those `k` bytes in the upper MSBs `[31 : 32 - 8k]` (zero-padded lower bytes are never clocked because `all_tx_done = ((tx_total_cnt + 1) == total_bits)` terminates `SCLK` cleanly on the exact final byte).
 - **Preconditions & continuous `RDSR1` polling:** Firmware must supply an already erased page (`0xFF`) in an unprotected Flash region (`WEL` is enabled automatically by `WREN 0x06`, `t_SHSL2 >= 50 ns`). After the last payload bit (`CS# = 1 >= 50 ns`), hardware issues `RDSR1 (0x05)` once and continuously polls `WIP = rx_shift_reg[0]` every 8th `SCLK ↓` under `TIMEOUT_LIM_PP = 10 ms` ($t_{PP\text{ max}} = 3\text{ ms}$). If timeout triggers, the controller cleanly raises `CS# = 1`, sets `ERR = 1`, and clears `BUSY = 0` (noting that the Flash internal page-program cycle may still be active until $t_{PP}$ finishes).
 
@@ -109,9 +109,9 @@ The `ERASE` flow automates Flash write enable (`WREN 0x06`), command/address dis
 
 | Offset | Trigger Name | SPI Opcode | Address Frame | W25Q128JV $t_{\text{max}}$ | Controller Timeout Limit |
 |---|---|---|---|---|---|
-| `0x0020` | `SECTOR_ERASE_CMD` | `0x20` (4 KB) | `START_ADDR[23:0]` (32b total) | $t_{SE} = 400\text{ ms}$ | `500 ms` (`TIMEOUT_LIM_SE`) |
-| `0x0021` | `BLOCK_ERASE_CMD` | `0xD8` (64 KB) | `START_ADDR[23:0]` (32b total) | $t_{BE} = 2{,}000\text{ ms}$ | `2,500 ms` (`TIMEOUT_LIM_BE`) |
-| `0x0030` | `CHIP_ERASE_CMD` | `0xC7` (16 MiB) | None (`8b` total) | $t_{CE} = 100\text{ s}$ | `110,000 ms` (`TIMEOUT_LIM_CE`) |
+| `0x003C` | `SECTOR_ERASE_CMD` | `0x20` (4 KB) | `START_ADDR[23:0]` (32b total) | $t_{SE} = 400\text{ ms}$ | `500 ms` (`TIMEOUT_LIM_SE`) |
+| `0x0040` | `BLOCK_ERASE_CMD` | `0xD8` (64 KB) | `START_ADDR[23:0]` (32b total) | $t_{BE} = 2{,}000\text{ ms}$ | `2,500 ms` (`TIMEOUT_LIM_BE`) |
+| `0x0044` | `CHIP_ERASE_CMD` | `0xC7` (16 MiB) | None (`8b` total) | $t_{CE} = 100\text{ s}$ | `110,000 ms` (`TIMEOUT_LIM_CE`) |
 
 ### 4.2 Protocol, Timing & Error Rules
 
@@ -119,7 +119,7 @@ The `ERASE` flow automates Flash write enable (`WREN 0x06`), command/address dis
 - **Three separate SPI frames (`t_SHSL2 >= 50 ns`):** Hardware runs (1) `WREN (0x06)` (`8` clocks), raises `CS# = 1` (`>= 50 ns`) so the Flash sets `WEL = 1`, (2) the Erase instruction (`8` or `32` clocks), raises `CS# = 1` (`>= 50 ns`) to start the internal erase cycle (`WIP = 1`), and (3) `RDSR1 (0x05)`.
 - **Continuous `RDSR1 (0x05)` polling:** Hardware transmits `0x05` once (`8` clocks), then keeps `CS# = 0` and `MOSI = 0` while clocking repeated 8-bit Status Register 1 reads. After each complete byte (`word_bit_cnt == 8` on `SCLK ↓`), hardware inspects **`WIP = rx_shift_reg[0]`** (the 8th captured MSB-first bit).
 - **System-clock-driven timeout:** A `1 ms` prescaler driven by `clk` (independent of `SCLK` frequency) increments `timeout_cnt` continuously from the `CS# ↑` edge exiting the Erase command through `RDSR1` polling.
-- **`STAT_ERR` & completion behavior:** `WIP == 0` terminates `RDSR1` (`SCLK = 0`, `CS# = 1`), clears `BUSY = 0`, and returns to `IDLE` with `ERR = 0`. Reaching `timeout_cnt >= timeout_limit` while `WIP == 1` terminates `RDSR1` cleanly (`SCLK = 0`, `CS# = 1`), latches **`ERR = 1` (`0x0017`)**, clears `BUSY = 0`, and preserves `ERR` until cleared by the next valid command trigger.
+- **`STAT_ERR` & completion behavior:** `WIP == 0` terminates `RDSR1` (`SCLK = 0`, `CS# = 1`), clears `BUSY = 0`, and returns to `IDLE` with `ERR = 0`. Reaching `timeout_cnt >= timeout_limit` while `WIP == 1` terminates `RDSR1` cleanly (`SCLK = 0`, `CS# = 1`), latches **`ERR = 1` (`0x0038`)**, clears `BUSY = 0`, and preserves `ERR` until cleared by the next valid command trigger.
 
 ---
 

@@ -1,14 +1,17 @@
 #include "spiflash.h"
 
 #ifndef SPIFLASH_MMIO_CUSTOM
+/* Matches course FemtoRV32 template (hwmath.c): 32-bit word indexing base[offset >> 2] */
 static inline void spiflash_mmio_write32(uint32_t addr, uint32_t val)
 {
-    *(volatile uint32_t *)(uintptr_t)addr = val;
+    volatile uint32_t *base = (volatile uint32_t *)(uintptr_t)SPIFLASH_BASE;
+    base[(addr - SPIFLASH_BASE) >> 2] = val;
 }
 
 static inline uint32_t spiflash_mmio_read32(uint32_t addr)
 {
-    return *(volatile uint32_t *)(uintptr_t)addr;
+    volatile uint32_t *base = (volatile uint32_t *)(uintptr_t)SPIFLASH_BASE;
+    return base[(addr - SPIFLASH_BASE) >> 2];
 }
 #endif
 

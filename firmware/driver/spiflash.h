@@ -21,26 +21,26 @@ extern "C" {
 #define SPIFLASH_BLOCK_SIZE         65536u
 
 /* =========================================================================
- * Frozen CSR Register Offsets & CPU Addresses
+ * 4-Byte-Aligned CSR Register Offsets & CPU Addresses (FemtoRV32 SoC Match)
  * ========================================================================= */
 #define SPIFLASH_OFF_CLK_DIV_CFG        0x0004u
-#define SPIFLASH_OFF_WRITE_CMD          0x0005u
-#define SPIFLASH_OFF_FAST_READ_CMD      0x0006u
-#define SPIFLASH_OFF_READ_CMD           0x0007u
-#define SPIFLASH_OFF_END_ADDR           0x0008u
-#define SPIFLASH_OFF_START_ADDR         0x0009u
-#define SPIFLASH_OFF_STAT_RDY           0x0010u
-#define SPIFLASH_OFF_DATA_REQ           0x0010u
-#define SPIFLASH_OFF_RX_DATA            0x0011u
-#define SPIFLASH_OFF_STAT_LAST          0x0012u
-#define SPIFLASH_OFF_VALID_BYTES        0x0013u
-#define SPIFLASH_OFF_RX_LAST            0x0014u
-#define SPIFLASH_OFF_STAT_BUSY          0x0015u
-#define SPIFLASH_OFF_TX_DATA            0x0016u
-#define SPIFLASH_OFF_STAT_ERR           0x0017u
-#define SPIFLASH_OFF_SECTOR_ERASE_CMD   0x0020u
-#define SPIFLASH_OFF_BLOCK_ERASE_CMD    0x0021u
-#define SPIFLASH_OFF_CHIP_ERASE_CMD     0x0030u
+#define SPIFLASH_OFF_WRITE_CMD          0x0008u
+#define SPIFLASH_OFF_FAST_READ_CMD      0x000Cu
+#define SPIFLASH_OFF_READ_CMD           0x0010u
+#define SPIFLASH_OFF_END_ADDR           0x0014u
+#define SPIFLASH_OFF_START_ADDR         0x0018u
+#define SPIFLASH_OFF_STAT_RDY           0x001Cu
+#define SPIFLASH_OFF_DATA_REQ           0x001Cu
+#define SPIFLASH_OFF_RX_DATA            0x0020u
+#define SPIFLASH_OFF_STAT_LAST          0x0024u
+#define SPIFLASH_OFF_VALID_BYTES        0x0028u
+#define SPIFLASH_OFF_RX_LAST            0x002Cu
+#define SPIFLASH_OFF_STAT_BUSY          0x0030u
+#define SPIFLASH_OFF_TX_DATA            0x0034u
+#define SPIFLASH_OFF_STAT_ERR           0x0038u
+#define SPIFLASH_OFF_SECTOR_ERASE_CMD   0x003Cu
+#define SPIFLASH_OFF_BLOCK_ERASE_CMD    0x0040u
+#define SPIFLASH_OFF_CHIP_ERASE_CMD     0x0044u
 
 #define SPIFLASH_REG_CLK_DIV_CFG        (SPIFLASH_BASE + SPIFLASH_OFF_CLK_DIV_CFG)
 #define SPIFLASH_REG_WRITE_CMD          (SPIFLASH_BASE + SPIFLASH_OFF_WRITE_CMD)

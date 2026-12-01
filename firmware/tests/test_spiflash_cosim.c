@@ -101,7 +101,7 @@ int cosim_main(void)
     COSIM_CHECK_EQ(spiflash_read(0x00FFFFFCu, rx_buf, 8u), SPIFLASH_ERR_PARAM);
     COSIM_CHECK_EQ(spiflash_write_page(0x0000FEu, page_span_tx, 4u), SPIFLASH_ERR_PARAM);
 
-    /*    (b) Raw hardware CSR cross-page WRITE_CMD (0x0005) -> STAT_ERR=1, Flash uncorrupted */
+    /*    (b) Raw hardware CSR cross-page WRITE_CMD (0x0008) -> STAT_ERR=1, Flash uncorrupted */
     spiflash_mmio_write32(SPIFLASH_REG_START_ADDR, 0x0000FEu);
     spiflash_mmio_write32(SPIFLASH_REG_END_ADDR,   0x000101u);
     spiflash_mmio_write32(SPIFLASH_REG_WRITE_CMD,  1u);

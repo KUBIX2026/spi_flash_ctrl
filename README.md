@@ -16,6 +16,8 @@
 
 ## 1. Project Overview
 
+> **New to this project? [Start here: How This Peripheral Works (Plain-English Guide)](docs/00_how_it_works.md)** — traces a real command from C code (`spiflash_read`) to Verilog and SPI pins without tables or jargon.
+
 This repository contains the specification, hardware architecture, RTL implementation, verification environment, and SoC integration artifacts for the **SPI-Flash Controller** — a memory-mapped peripheral connecting the course's FemtoRV32 SoC to an external SPI NOR Flash memory.
 
 In the KUBIX console platform, the external Flash provides non-volatile storage for game assets (sprites, level data, and read-only media). The controller bridges the processor's 32-bit memory-mapped CSR bus and the 4-wire Standard SPI physical interface:
@@ -66,6 +68,7 @@ The controller bridges **two distinct communication channels**: the parallel SoC
 
 | Path                                                        | Role                                                                                                                          |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/00_how_it_works.md`](docs/00_how_it_works.md)        | **Start Here — Plain-English Guide:** end-to-end walkthrough and professor template alignment                                 |
 | [`docs/01_specification/`](docs/01_specification/README.md) | **Chapter 01 — Specification:** target Flash device, SPI Mode 0 protocol, command set, operation flows, requirements & frozen CSR contract |
 | [`docs/02_architecture.md`](docs/02_architecture.md)        | **Chapter 02 — Architecture:** hardware block decomposition and datapath/control partitioning                                 |
 | [`docs/03_design.md`](docs/03_design.md)                    | **Chapter 03 — Design:** flowcharts, ASM charts, FSM, datapath details, and RTL mapping                                       |
@@ -117,11 +120,11 @@ make sim_post_syn  # run Yosys ECP5 post-synthesis gate-level simulation
 | 01.4 — SoC Bus Interface          | [`docs/01_specification/soc_bus_interface.md`](docs/01_specification/soc_bus_interface.md) | ✅ Complete             |
 | 01.5 — Operation Flow (`READ` / `FAST_READ` / `WRITE` / `ERASE`) | [`docs/01_specification/operation_flow.md`](docs/01_specification/operation_flow.md) | ✅ Complete (All 4 command flows) |
 | Block Diagrams & Architecture     | [`docs/02_architecture.md`](docs/02_architecture.md)                                       | ✅ Complete (3-module structural schematic & interfaces) |
-| Requirements & Consolidated CSR   | [`docs/01_specification/requirements.md`](docs/01_specification/requirements.md), [`csr_interface.md`](docs/01_specification/csr_interface.md) | ✅ Complete (Frozen CSR contract `0x0004`–`0x0030`) |
+| Requirements & Consolidated CSR   | [`docs/01_specification/requirements.md`](docs/01_specification/requirements.md), [`csr_interface.md`](docs/01_specification/csr_interface.md) | ✅ Complete (4-byte-aligned CSR contract `0x0004`–`0x0044`) |
 | ASM / FSM & RTL Implementation    | [`docs/03_design.md`](docs/03_design.md), `rtl/`                                     | ✅ Complete (`spi_master.v`, `spi_flash_ctrl.v`, `perip_spiflash.v`; `iverilog`/`yosys` compiled) |
 | Functional Verification           | [`docs/04_verification.md`](docs/04_verification.md), `rtl/perip_spiflash_tb.v`, `rtl/w25q128jv_model.v` | ✅ Complete (`197/197` RTL, `184/184` ECP5 gate-level + real-VCD SVGs) |
 | Firmware Driver                   | [`firmware/README.md`](firmware/README.md), [`spiflash.h`](firmware/driver/spiflash.h), [`spiflash.c`](firmware/driver/spiflash.c) | ✅ Complete (`138/138` unit + `71/71` live C↔Verilog VPI co-sim) |
-| SoC Integration & FPGA Validation | [`docs/05_integration.md`](docs/05_integration.md)                                   | ⏳ Pending              |
+| SoC Integration & FPGA Validation | [`docs/05_integration.md`](docs/05_integration.md)                                   | ⏳ Guide ready (on-FPGA bring-up pending board) |
 
 ---
 

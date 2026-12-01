@@ -151,7 +151,7 @@ module cosim_tb;
                 @(posedge clk);
                 $cosim_ack(32'd0, spi_err_count);
             end else if (req_cmd == 32'd1) begin
-                // MMIO Read (combinational d_out sampled before posedge rd_strobe)
+                // MMIO Read (1-cycle synchronous registered d_out after posedge rd_strobe)
                 @(posedge clk);
                 #1;
                 cs   = 1'b1;
@@ -159,10 +159,9 @@ module cosim_tb;
                 wr   = 1'b0;
                 addr = req_addr[15:0];
                 d_in = 32'd0;
-                #2;
-                cap_rdata = d_out;
                 @(posedge clk);
                 #1;
+                cap_rdata = d_out;
                 cs   = 1'b0;
                 rd   = 1'b0;
                 addr = 16'd0;

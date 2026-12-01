@@ -15,25 +15,25 @@
 module perip_spiflash_tb;
 
     // -------------------------------------------------------------------------
-    // Frozen CSR Address Map (docs/01_specification/csr_interface.md)
+    // Frozen 4-Byte-Aligned CSR Address Map (docs/01_specification/csr_interface.md)
     // -------------------------------------------------------------------------
     localparam [15:0] REG_CLK_DIV_CFG      = 16'h0004;
-    localparam [15:0] REG_WRITE_CMD        = 16'h0005;
-    localparam [15:0] REG_FAST_READ_CMD    = 16'h0006;
-    localparam [15:0] REG_READ_CMD         = 16'h0007;
-    localparam [15:0] REG_END_ADDR         = 16'h0008;
-    localparam [15:0] REG_START_ADDR       = 16'h0009;
-    localparam [15:0] REG_STAT_RDY         = 16'h0010;
-    localparam [15:0] REG_RX_DATA          = 16'h0011;
-    localparam [15:0] REG_STAT_LAST        = 16'h0012;
-    localparam [15:0] REG_VALID_BYTES      = 16'h0013;
-    localparam [15:0] REG_RX_LAST          = 16'h0014;
-    localparam [15:0] REG_STAT_BUSY        = 16'h0015;
-    localparam [15:0] REG_TX_DATA          = 16'h0016;
-    localparam [15:0] REG_STAT_ERR         = 16'h0017;
-    localparam [15:0] REG_SECTOR_ERASE_CMD = 16'h0020;
-    localparam [15:0] REG_BLOCK_ERASE_CMD  = 16'h0021;
-    localparam [15:0] REG_CHIP_ERASE_CMD   = 16'h0030;
+    localparam [15:0] REG_WRITE_CMD        = 16'h0008;
+    localparam [15:0] REG_FAST_READ_CMD    = 16'h000C;
+    localparam [15:0] REG_READ_CMD         = 16'h0010;
+    localparam [15:0] REG_END_ADDR         = 16'h0014;
+    localparam [15:0] REG_START_ADDR       = 16'h0018;
+    localparam [15:0] REG_STAT_RDY         = 16'h001C;
+    localparam [15:0] REG_RX_DATA          = 16'h0020;
+    localparam [15:0] REG_STAT_LAST        = 16'h0024;
+    localparam [15:0] REG_VALID_BYTES      = 16'h0028;
+    localparam [15:0] REG_RX_LAST          = 16'h002C;
+    localparam [15:0] REG_STAT_BUSY        = 16'h0030;
+    localparam [15:0] REG_TX_DATA          = 16'h0034;
+    localparam [15:0] REG_STAT_ERR         = 16'h0038;
+    localparam [15:0] REG_SECTOR_ERASE_CMD = 16'h003C;
+    localparam [15:0] REG_BLOCK_ERASE_CMD  = 16'h0040;
+    localparam [15:0] REG_CHIP_ERASE_CMD   = 16'h0044;
 
     // -------------------------------------------------------------------------
     // SoC MMIO & SPI Signals
@@ -258,7 +258,7 @@ module perip_spiflash_tb;
         end
     endtask
 
-    // MMIO Read Task (G4-F01/F02 compliant: combinational sample before rd_strobe)
+    // MMIO Read Task (1-cycle synchronous registered d_out after rd_strobe)
     task mmio_read;
         input  [15:0] r_addr;
         output [31:0] r_data;
@@ -270,10 +270,9 @@ module perip_spiflash_tb;
             wr   = 1'b0;
             addr = r_addr;
             d_in = 32'd0;
-            #2;
-            r_data = d_out;
             @(posedge clk);
             #1;
+            r_data = d_out;
             cs   = 1'b0;
             rd   = 1'b0;
             addr = 16'd0;
@@ -293,12 +292,11 @@ module perip_spiflash_tb;
             wr   = 1'b0;
             addr = r_addr;
             d_in = 32'd0;
-            #2;
-            r_data = d_out;
             @(posedge clk);
             @(posedge clk);
             @(posedge clk);
             #1;
+            r_data = d_out;
             cs   = 1'b0;
             rd   = 1'b0;
             addr = 16'd0;
@@ -306,7 +304,7 @@ module perip_spiflash_tb;
         end
     endtask
 
-    // Poll STAT_BUSY (0x0015) until 0 with cycle guard
+    // Poll STAT_BUSY (0x0030) until 0 with cycle guard
     task wait_not_busy;
         input integer max_polls;
         reg [31:0] b_val;
@@ -479,10 +477,10 @@ module perip_spiflash_tb;
         // cs=0 / rd=0 read isolation
         @(posedge clk); #1;
         cs = 1'b0; rd = 1'b1; addr = REG_STAT_BUSY;
-        #2;
+        @(posedge clk); #1;
         check_eq32(d_out, 32'd0, 1, 13);
         cs = 1'b1; rd = 1'b0; addr = REG_STAT_BUSY;
-        #2;
+        @(posedge clk); #1;
         check_eq32(d_out, 32'd0, 1, 14);
         cs = 1'b0; rd = 1'b0; addr = 16'd0;
         @(posedge clk);

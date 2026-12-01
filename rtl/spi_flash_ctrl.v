@@ -5,7 +5,7 @@
 // Project: SPI-Flash Controller Peripheral (perip_spiflash) — FemtoRV32 SoC
 // Standard: Synthesizable IEEE 1364-2001 (Verilog-2001)
 // Description:
-//   MMIO CSR interface (0x0004-0x0030), command processing datapath, and
+//   MMIO CSR interface (0x0004-0x0044, 4-byte aligned), command processing datapath, and
 //   unified ASM/FSM Control Unit implementing READ (0x03), FAST_READ (0x0B),
 //   WRITE / PAGE_PROGRAM (0x02), and ERASE (0x20 / 0xD8 / 0xC7) with automated
 //   WREN (0x06) and continuous RDSR1 (0x05) WIP polling & timeout protection.
@@ -162,14 +162,14 @@ module spi_flash_ctrl #(
     assign rd_strobe  = (csc & rd) & (~rd_prev);
     assign wr_strobe  = (csc & wr) & (~wr_prev);
 
-    // MMIO read/write handshake & trigger strobes (ADDR_DEC)
-    assign rd_data    = rd_strobe & (addr == 16'h0011);
-    assign rd_last    = rd_strobe & (addr == 16'h0014);
-    assign wr_tx_data = wr_strobe & (addr == 16'h0016);
+    // MMIO read/write handshake & trigger strobes (ADDR_DEC, 4-byte aligned)
+    assign rd_data    = rd_strobe & (addr == 16'h0020);
+    assign rd_last    = rd_strobe & (addr == 16'h002C);
+    assign wr_tx_data = wr_strobe & (addr == 16'h0034);
 
-    assign wr_write   = wr_strobe & (addr == 16'h0005);
-    assign wr_cmd     = wr_strobe & ((addr == 16'h0006) || (addr == 16'h0007));
-    assign wr_er      = wr_strobe & ((addr == 16'h0020) || (addr == 16'h0021) || (addr == 16'h0030));
+    assign wr_write   = wr_strobe & (addr == 16'h0008);
+    assign wr_cmd     = wr_strobe & ((addr == 16'h000C) || (addr == 16'h0010));
+    assign wr_er      = wr_strobe & ((addr == 16'h003C) || (addr == 16'h0040) || (addr == 16'h0044));
 
     // Configuration CSRs (protected while BUSY = 1)
     reg [23:0] start_addr;
@@ -184,10 +184,10 @@ module spi_flash_ctrl #(
             if (addr == 16'h0004) begin
                 clk_div_cfg <= d_in[7:0];
             end
-            if (addr == 16'h0008) begin
+            if (addr == 16'h0014) begin
                 end_addr <= d_in[23:0];
             end
-            if (addr == 16'h0009) begin
+            if (addr == 16'h0018) begin
                 start_addr <= d_in[23:0];
             end
         end
@@ -219,8 +219,8 @@ module spi_flash_ctrl #(
 
     // Mode, Erase-Type, Valid-Bytes, and Sticky Error Registers
     wire [1:0] er_type_dec;
-    assign er_type_dec = (addr == 16'h0020) ? 2'b00 :
-                         (addr == 16'h0021) ? 2'b01 : 2'b10;
+    assign er_type_dec = (addr == 16'h003C) ? 2'b00 :
+                         (addr == 16'h0040) ? 2'b01 : 2'b10;
 
     always @(posedge clk or posedge rst) begin
         if (rst) begin
@@ -231,7 +231,7 @@ module spi_flash_ctrl #(
             valid_b   <= 3'd0;
         end else begin
             if (ld_mode) begin
-                fast_mode <= (addr == 16'h0006);
+                fast_mode <= (addr == 16'h000C);
                 err_reg   <= 1'b0;
             end
             if (wr_val_clr) begin
@@ -413,20 +413,23 @@ module spi_flash_ctrl #(
         end
     end
 
-    // MUX_DOUT: Combinational SoC MMIO Read Multiplexer (RNF-08, RF-02)
-    always @(*) begin
-        d_out = 32'd0;
-        if (csc && rd) begin
+    // MUX_DOUT: Registered SoC MMIO Read Multiplexer (1-cycle synchronous read)
+    always @(posedge clk or posedge rst) begin
+        if (rst) begin
+            d_out <= 32'd0;
+        end else if (rd_strobe) begin
             case (addr)
-                16'h0010: d_out = {31'd0, (word_rdy | data_req)};
-                16'h0011: d_out = word_rdy ? rx_dout : 32'd0;
-                16'h0012: d_out = {31'd0, last_rdy};
-                16'h0013: d_out = last_rdy ? {29'd0, valid_b} : 32'd0;
-                16'h0014: d_out = last_rdy ? rx_dout : 32'd0;
-                16'h0015: d_out = {31'd0, busy};
-                16'h0017: d_out = {31'd0, err_reg};
-                default:  d_out = 32'd0;
+                16'h001C: d_out <= {31'd0, (word_rdy | data_req)};
+                16'h0020: d_out <= word_rdy ? rx_dout : 32'd0;
+                16'h0024: d_out <= {31'd0, last_rdy};
+                16'h0028: d_out <= last_rdy ? {29'd0, valid_b} : 32'd0;
+                16'h002C: d_out <= last_rdy ? rx_dout : 32'd0;
+                16'h0030: d_out <= {31'd0, busy};
+                16'h0038: d_out <= {31'd0, err_reg};
+                default:  d_out <= 32'd0;
             endcase
+        end else if (!csc) begin
+            d_out <= 32'd0;
         end
     end
 

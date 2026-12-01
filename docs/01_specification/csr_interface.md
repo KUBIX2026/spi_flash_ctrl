@@ -13,22 +13,22 @@ Reads return `32'd0` whenever `CSC = 0`, `rd = 0`, or an address is unmapped. Wr
 | Offset (`addr`) | CPU Address | Name | Access | Reset | Width / Semantics |
 |---|---|---|---|---|---|
 | `0x0004` | `0x420004` | `CLK_DIV_CFG` | W | `8'd0` | `d_in[7:0]` → `CLK_DIV` ($f_{\text{SCLK}} = f_{\text{sys}} / (2(\text{CLK\_DIV}+1))$); ignored when `BUSY = 1` |
-| `0x0005` | `0x420005` | `WRITE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, starts `WREN 0x06` → `PAGE_PROGRAM 0x02` → `RDSR1 0x05` |
-| `0x0006` | `0x420006` | `FAST_READ_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, starts `FAST_READ 0x0B` (+ 8 dummy cycles) |
-| `0x0007` | `0x420007` | `READ_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, starts `READ 0x03` |
-| `0x0008` | `0x420008` | `END_ADDR` | W | `24'd0` | `d_in[23:0]` inclusive end address (`READ`, `FAST_READ`, `WRITE`); ignored when `BUSY = 1` |
-| `0x0009` | `0x420009` | `START_ADDR` | W | `24'd0` | `d_in[23:0]` start / write / erase address (`d_in[31:24]` ignored); ignored when `BUSY = 1` |
-| `0x0010` | `0x420010` | `STAT_RDY` / `DATA_REQ` | R | `1'b0` | Bit `0`: `WORD_RDY` (32b RX word ready in `READ`/`FAST_READ`) or `DATA_REQ` (TX word needed in `WRITE`) |
-| `0x0011` | `0x420011` | `RX_DATA` | R | `32'd0` | Returns 32b big-endian word if `WORD_RDY=1`, else `0`; rising edge clears `WORD_RDY` and resumes `SCLK` |
-| `0x0012` | `0x420012` | `STAT_LAST` | R | `1'b0` | Bit `0`: `LAST = 1` when final partial/full RX word is ready (`CS# = 1`) |
-| `0x0013` | `0x420013` | `VALID_BYTES` | R | `3'd0` | Bits `[2:0]`: valid byte count (`1..4`) in `RX_LAST` when `LAST = 1`, else `0` |
-| `0x0014` | `0x420014` | `RX_LAST` | R | `32'd0` | Returns final right-aligned RX word if `LAST=1`, else `0`; rising edge completes read → `IDLE` |
-| `0x0015` | `0x420015` | `STAT_BUSY` | R | `1'b0` | Bit `0`: `BUSY = 1` while `state != S_IDLE`; returns `0` on completion or error |
-| `0x0016` | `0x420016` | `TX_DATA` | W | — | Write edge during `DATA_REQ = 1` loads big-endian `d_in[31:0]` into `TX_SR` and resumes `SCLK` |
-| `0x0017` | `0x420017` | `STAT_ERR` | R | `1'b0` | Bit `0`: `ERR = 1` on `END < START`, cross-page write, or `WIP` timeout; sticky until next trigger |
-| `0x0020` | `0x420020` | `SECTOR_ERASE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, triggers `WREN` → `0x20 + START` → `RDSR1` (`500 ms` timeout) |
-| `0x0021` | `0x420021` | `BLOCK_ERASE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, triggers `WREN` → `0xD8 + START` → `RDSR1` (`2,500 ms` timeout) |
-| `0x0030` | `0x420030` | `CHIP_ERASE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, triggers `WREN` → `0xC7` → `RDSR1` (`110,000 ms` timeout) |
+| `0x0008` | `0x420008` | `WRITE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, starts `WREN 0x06` → `PAGE_PROGRAM 0x02` → `RDSR1 0x05` |
+| `0x000C` | `0x42000C` | `FAST_READ_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, starts `FAST_READ 0x0B` (+ 8 dummy cycles) |
+| `0x0010` | `0x420010` | `READ_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, starts `READ 0x03` |
+| `0x0014` | `0x420014` | `END_ADDR` | W | `24'd0` | `d_in[23:0]` inclusive end address (`READ`, `FAST_READ`, `WRITE`); ignored when `BUSY = 1` |
+| `0x0018` | `0x420018` | `START_ADDR` | W | `24'd0` | `d_in[23:0]` start / write / erase address (`d_in[31:24]` ignored); ignored when `BUSY = 1` |
+| `0x001C` | `0x42001C` | `STAT_RDY` / `DATA_REQ` | R | `1'b0` | Bit `0`: `WORD_RDY` (32b RX word ready in `READ`/`FAST_READ`) or `DATA_REQ` (TX word needed in `WRITE`) |
+| `0x0020` | `0x420020` | `RX_DATA` | R | `32'd0` | Returns 32b big-endian word if `WORD_RDY=1`, else `0` (`1`-cycle sync `d_out`); read edge clears `WORD_RDY` and resumes `SCLK` |
+| `0x0024` | `0x420024` | `STAT_LAST` | R | `1'b0` | Bit `0`: `LAST = 1` when final partial/full RX word is ready (`CS# = 1`) |
+| `0x0028` | `0x420028` | `VALID_BYTES` | R | `3'd0` | Bits `[2:0]`: valid byte count (`1..4`) in `RX_LAST` when `LAST = 1`, else `0` |
+| `0x002C` | `0x42002C` | `RX_LAST` | R | `32'd0` | Returns final right-aligned RX word if `LAST=1`, else `0`; read edge completes read → `IDLE` |
+| `0x0030` | `0x420030` | `STAT_BUSY` | R | `1'b0` | Bit `0`: `BUSY = 1` while `state != S_IDLE`; returns `0` on completion or error |
+| `0x0034` | `0x420034` | `TX_DATA` | W | — | Write edge during `DATA_REQ = 1` loads big-endian `d_in[31:0]` into `TX_SR` and resumes `SCLK` |
+| `0x0038` | `0x420038` | `STAT_ERR` | R | `1'b0` | Bit `0`: `ERR = 1` on `END < START`, cross-page write, or `WIP` timeout; sticky until next trigger |
+| `0x003C` | `0x42003C` | `SECTOR_ERASE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, triggers `WREN` → `0x20 + START` → `RDSR1` (`500 ms` timeout) |
+| `0x0040` | `0x420040` | `BLOCK_ERASE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, triggers `WREN` → `0xD8 + START` → `RDSR1` (`2,500 ms` timeout) |
+| `0x0044` | `0x420044` | `CHIP_ERASE_CMD` | W | — | Write pulse (`~BUSY`) clears `ERR`, triggers `WREN` → `0xC7` → `RDSR1` (`110,000 ms` timeout) |
 
 ---
 
@@ -42,49 +42,49 @@ Reads return `32'd0` whenever `CSC = 0`, `rd = 0`, or an address is unmapped. Wr
 
 ---
 
-> [!IMPORTANT]
-> **Open item for G6/G7:** Offsets are byte-granular (`0x0004`–`0x0030`), so firmware issues `lw`/`sw` to non-word-aligned addresses (e.g. `0x420005`). Confirm against the course FemtoRV32 SoC RTL that `mem_addr[1:0]` reaches `addr[15:0]` intact and that unaligned accesses do not trap; otherwise the map must be re-spaced to 4-byte strides before RTL freeze.
+> [!NOTE]
+> **Aligned with course FemtoRV32 template (`perip_test.v`, `hwmath.c`):** All 17 registers are 4-byte aligned (`0x0004`–`0x0044`, accessed as `base[offset >> 2]`), and `d_out` is registered on `posedge clk` (1-cycle synchronous read).
 
 ## 3. Canonical Firmware Sequences
 
 ### 3.1 `READ` (`0x03`) / `FAST_READ` (`0x0B`)
 
 ```c
-mmio_write32(0x420009, start_addr & 0x00FFFFFFu);
-mmio_write32(0x420008, end_addr   & 0x00FFFFFFu);
-mmio_write32(0x420007, 1u); // or 0x420006 for FAST_READ
+mmio_write32(0x420018, start_addr & 0x00FFFFFFu);
+mmio_write32(0x420014, end_addr   & 0x00FFFFFFu);
+mmio_write32(0x420010, 1u); // or 0x42000C for FAST_READ
 
-while (mmio_read32(0x420015)) { // poll BUSY
-    if (mmio_read32(0x420010)) *dst++ = mmio_read32(0x420011); // WORD_RDY -> RX_DATA
-    if (mmio_read32(0x420012)) {                               // LAST -> VALID_BYTES + RX_LAST
-        uint32_t valid = mmio_read32(0x420013);
-        uint32_t last  = mmio_read32(0x420014);
+while (mmio_read32(0x420030)) { // poll BUSY
+    if (mmio_read32(0x42001C)) *dst++ = mmio_read32(0x420020); // WORD_RDY -> RX_DATA
+    if (mmio_read32(0x420024)) {                               // LAST -> VALID_BYTES + RX_LAST
+        uint32_t valid = mmio_read32(0x420028);
+        uint32_t last  = mmio_read32(0x42002C);
         break;
     }
 }
-if (mmio_read32(0x420017)) return -1; // invalid range (END < START)
+if (mmio_read32(0x420038)) return -1; // invalid range (END < START)
 ```
 
 ### 3.2 `WRITE / PAGE_PROGRAM` (`0x02`)
 
 ```c
-mmio_write32(0x420009, start_addr & 0x00FFFFFFu);
-mmio_write32(0x420008, end_addr   & 0x00FFFFFFu); // same 256 B page
-mmio_write32(0x420005, 1u);                       // triggers WRITE_CMD
+mmio_write32(0x420018, start_addr & 0x00FFFFFFu);
+mmio_write32(0x420014, end_addr   & 0x00FFFFFFu); // same 256 B page
+mmio_write32(0x420008, 1u);                       // triggers WRITE_CMD
 
-while (mmio_read32(0x420015)) { // poll BUSY
-    if (mmio_read32(0x420010)) mmio_write32(0x420016, *src++); // DATA_REQ -> TX_DATA
+while (mmio_read32(0x420030)) { // poll BUSY
+    if (mmio_read32(0x42001C)) mmio_write32(0x420034, *src++); // DATA_REQ -> TX_DATA
 }
-if (mmio_read32(0x420017)) return -1; // cross-page or WIP timeout (>10 ms)
+if (mmio_read32(0x420038)) return -1; // cross-page or WIP timeout (>10 ms)
 ```
 
 ### 3.3 `ERASE` (`0x20` / `0xD8` / `0xC7`)
 
 ```c
-mmio_write32(0x420009, erase_addr & 0x00FFFFFFu); // aligned 4KB/64KB; ignored by Chip
-mmio_write32(0x420020, 1u);                       // 0x420020 Sector | 0x420021 Block | 0x420030 Chip
-while (mmio_read32(0x420015)) {}                  // wait BUSY == 0 (HW polls RDSR1)
-if (mmio_read32(0x420017)) return -1;             // WIP timeout
+mmio_write32(0x420018, erase_addr & 0x00FFFFFFu); // aligned 4KB/64KB; ignored by Chip
+mmio_write32(0x42003C, 1u);                       // 0x42003C Sector | 0x420040 Block | 0x420044 Chip
+while (mmio_read32(0x420030)) {}                  // wait BUSY == 0 (HW polls RDSR1)
+if (mmio_read32(0x420038)) return -1;             // WIP timeout
 ```
 
 ---
