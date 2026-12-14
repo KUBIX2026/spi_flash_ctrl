@@ -263,10 +263,6 @@ Esta sección presenta los comandos utilizados para obtener información almacen
 | `0x03`  | READ                  | Lectura de datos                |
 | `0x0B`  | FAST READ             | Lectura rápida con ciclos dummy |
 
-<!--| `3Bh`  | FAST READ DUAL OUTPUT | Lectura mediante dos líneas     |
-| `BBh`  | FAST READ DUAL I/O    | Lectura Dual I/O                |
-| `6Bh`  | FAST READ QUAD OUTPUT | Lectura mediante cuatro líneas  |
-| `EBh`  | FAST READ QUAD I/O    | Lectura Quad I/O                |-->
 
 ### 3.2 Documentación
 
@@ -497,7 +493,7 @@ Para ver los registros de consulta de la CPU y una descripción más detallada d
 ## 7.3 Escritura de datos dados por la CPU
 
 <!--https://raw.githubusercontent.com/KUBIX2026/spi_flash_ctrl/534095b9126173cd90a4e5dacffa5542ed97f334/diagrams/design/flow_write.svg-->
-El siguiente diagrama de flujo explica la secuencia de pasos necesaria para escribir información en la memoria flash.
+El siguiente diagrama de flujo explica la secuencia de pasos necesaria para escribir información en una página de la memoria flash.
 <img width="774" height="1200" alt="Diagrama sin título drawio" src="https://github.com/user-attachments/assets/a1aed6f5-5de7-45d2-b630-b758fb9a6612" />
 
 
@@ -525,7 +521,7 @@ Una version en formato .pdf se encuenta [aqui](cores/spi_flash/diagramas/impleme
 
 ### 8.2.1 Modulo RX/TX con la memoria flash
 
-El siguiente diagrama diagrama de flujo expone el funcionamiento del modul RX/TX con la memoria Flash.
+El siguiente diagrama diagrama de flujo expone el funcionamiento del modulo RX/TX con la memoria Flash.
 
 ![](cores/spi_flash/diagramas/implementacion/Diagramas_RXTX-Diagrama_de_flujo.png)
 
