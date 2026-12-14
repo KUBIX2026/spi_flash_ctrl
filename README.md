@@ -525,7 +525,7 @@ Una version en formato .pdf se encuenta [aqui](cores/spi_flash/diagramas/impleme
 
 ### 8.2.1 Modulo RX/TX con la memoria flash
 
-El siguiente diagrama diagrama de flujo expone el funcionamiento del modul RX/TX con la memoria Flash.
+El siguiente diagrama diagrama de flujo expone el funcionamiento del modulo RX/TX con la memoria Flash.
 
 ![](cores/spi_flash/diagramas/implementacion/Diagramas_RXTX-Diagrama_de_flujo.png)
 
